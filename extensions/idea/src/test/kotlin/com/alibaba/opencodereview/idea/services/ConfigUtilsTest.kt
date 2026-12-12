@@ -47,6 +47,24 @@ class ConfigUtilsTest {
     }
 
     @Test
+    fun `pi provider needs only a model`() {
+        assertTrue(isConfigReady(OcrConfig(provider = "pi:openai", model = "gpt-5.4")))
+        assertFalse(isConfigReady(OcrConfig(provider = "pi:openai")))
+        assertFalse(isConfigReady(OcrConfig(provider = "pi:-x", model = "gpt-5.4")))
+    }
+
+    @Test
+    fun `custom provider shadows an invalid pi name`() {
+        val config = OcrConfig(
+            provider = "pi:-x",
+            customProviders = mapOf(
+                "pi:-x" to ProviderEntry(model = "m", url = "https://x", protocol = "openai", apiKey = "sk-x"),
+            ),
+        )
+        assertTrue(isConfigReady(config))
+    }
+
+    @Test
     fun `custom provider requires url protocol and apiKey`() {
         fun custom(entry: ProviderEntry) = OcrConfig(
             provider = "my-llm",

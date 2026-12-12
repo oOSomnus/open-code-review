@@ -103,6 +103,24 @@ describe('isConfigReady', () => {
     })).toBe(true);
   });
 
+  it('pi provider requires only a model', () => {
+    expect(isConfigReady({ ...baseConfig, provider: 'pi:openai', model: 'gpt-5.4' })).toBe(true);
+    expect(isConfigReady({ ...baseConfig, provider: 'pi:openai', model: '' })).toBe(false);
+    expect(isConfigReady({ ...baseConfig, provider: 'pi:-x', model: 'gpt-5.4' })).toBe(false);
+  });
+
+  it('an existing custom provider shadows an invalid pi name', () => {
+    const config = {
+      ...baseConfig,
+      provider: 'pi:-x',
+      customProviders: {
+        'pi:-x': { url: 'https://x', protocol: 'openai', model: 'local', apiKey: 'k' },
+      },
+    };
+    expect(isConfigReady(config)).toBe(true);
+    expect(describeActiveProvider(config)).toMatchObject({ kind: 'custom', model: 'local' });
+  });
+
   it('custom provider requires url/protocol/apiKey/model', () => {
     expect(isConfigReady({
       ...baseConfig,
@@ -140,6 +158,31 @@ describe('describeActiveProvider', () => {
       model: 'gpt-4',
       detail: 'https://x',
     });
+  });
+
+  it('pi provider points at the model command', () => {
+    expect(describeActiveProvider({
+      ...baseConfig,
+      provider: 'pi:openai',
+      model: 'gpt-5.4',
+    })).toMatchObject({
+      kind: 'pi',
+      displayName: 'Pi',
+      model: 'gpt-5.4',
+      detail: 'ocr pi models openai',
+    });
+  });
+
+  it('an existing custom provider shadows a pi name', () => {
+    const config = {
+      ...baseConfig,
+      provider: 'pi:openai',
+      customProviders: {
+        'pi:openai': { url: 'https://x', protocol: 'openai', model: 'local', apiKey: 'k' },
+      },
+    };
+    expect(isConfigReady(config)).toBe(true);
+    expect(describeActiveProvider(config)).toMatchObject({ kind: 'custom', model: 'local' });
   });
 
   it('returns null when unconfigured', () => {
