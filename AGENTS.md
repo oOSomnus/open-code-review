@@ -28,6 +28,10 @@ open-code-review (`ocr`) is an AI-powered code review CLI tool written in Go (mo
 - Commit messages must be written in English.
 - Verify line endings. Line endings must be LF, not CRLF. Run `git add --renormalize .` to correct line endings and commit them. New binary files must have their extensions added to .gitattributes. 
 
+## Pull Requests
+
+- Open pull requests against this fork only (`oOSomnus/open-code-review`). Never open one on the upstream repository (`alibaba/open-code-review`), even when the branch would also apply there. Upstream is a source for syncing, not a contribution target.
+
 ## License Headers
 
 - Every source file (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) must have an SPDX license header.
