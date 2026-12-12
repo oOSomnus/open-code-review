@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -41,10 +41,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-        # No actions/cache for Gradle: this job runs on the self-hosted host
-        # (no container), so ~/.gradle already persists between runs — the IDE
-        # distribution is downloaded once and reused. Uploading a multi-GB
-        # cache archive after every run only risks stalling the job.
+
+      # Hosted runners start clean, so cache the Gradle and IDE downloads.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
 
       - name: Test
         run: ./gradlew test -PskipFrontend=true
