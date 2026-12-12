@@ -31,6 +31,7 @@ endef
 
 # ── Development targets ──────────────────────────────────────────────────────
 build:
+	@mkdir -p $(DIST_DIR)
 	$(GO) build -ldflags "$(LD_FLAGS)" -o $(DIST_DIR)/$(BINARY_NAME)$(EXE) ./cmd/opencodereview
 
 # No node_modules filter is needed for the docs site: pages/go.mod puts it in a

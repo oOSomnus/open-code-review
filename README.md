@@ -7,26 +7,25 @@ without a diff.
 ## What you need
 
 - Git 2.41 or newer.
-- Node.js 14 or newer, if you install through npm.
+- Go 1.26.10 or newer, to build the CLI.
 - An API key or subscription for a model provider you want to use.
 
 ## Install
 
-```bash
-npm install -g @alibaba-group/open-code-review
-```
-
-Without Node:
+This fork is not published to npm, so build it from source:
 
 ```bash
-curl -fsSL https://open-codereview.ai/install.sh | sh
+git clone https://github.com/oOSomnus/open-code-review.git
+cd open-code-review
+make build
+install -m 0755 dist/opencodereview ~/.local/bin/ocr
 ```
 
-On Windows PowerShell:
+`~/.local/bin` must be on your `PATH`. On Windows, build `ocr.exe` with
+`go build -o ocr.exe ./cmd/opencodereview` and put it on `PATH`.
 
-```powershell
-irm https://open-codereview.ai/install.ps1 | iex
-```
+The npm package and the install script point at the upstream Alibaba
+repository. Do not use them if you want this fork's build.
 
 Check the install:
 
