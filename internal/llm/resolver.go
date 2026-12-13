@@ -490,7 +490,7 @@ func savedModelEffort(efforts map[string]map[string]string, ep ResolvedEndpoint)
 	if !ok {
 		return "", false
 	}
-	raw, ok := models[resolvedModelID(ep)]
+	raw, ok := models[ModelEffortKey(ep.Provider, ep.Protocol, ep.Model)]
 	if !ok || strings.TrimSpace(raw) == "" {
 		return "", false
 	}

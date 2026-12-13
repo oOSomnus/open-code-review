@@ -97,6 +97,7 @@ func runLLMConnectionTest(ctx context.Context, configPath string, opts llm.Resol
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	opts.Context = ctx
 	ep, err := llm.ResolveEndpointWithOptions(configPath, opts)
 	if err != nil {
 		return fmt.Errorf("resolve LLM endpoint: %w", err)

@@ -159,14 +159,95 @@ func TestConfigModelEffortRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-func TestConfigModelEffortRejectsCustomProtocolLevel(t *testing.T) {
+func TestConfigModelEffortRejectsBuiltinProtocolOverride(t *testing.T) {
 	effortTestHome(t, `{
 		"provider":"openai",
-		"custom_providers":{"openai":{"url":"https://example.com/v1","protocol":"anthropic","api_key":"k","model":"m"}}
+		"providers":{"openai":{"protocol":"anthropic","api_key":"k","model":"m"}}
 	}`)
 	err := runConfigModelEffort("openai", "m", "minimal")
 	if err == nil || !strings.Contains(err.Error(), "not supported by the anthropic protocol") {
-		t.Fatalf("error = %v, want the custom protocol rejection", err)
+		t.Fatalf("error = %v, want the protocol override rejection", err)
+	}
+}
+
+func TestConfigModelEffortFollowsBuiltinOverrideOverShadow(t *testing.T) {
+	// A same-name custom entry must not shadow the built-in provider's section;
+	// resolution reads providers.<name> for a preset.
+	effortTestHome(t, `{
+		"provider":"openai",
+		"providers":{"openai":{"protocol":"openai","api_key":"k","model":"m"}},
+		"custom_providers":{"openai":{"url":"https://example.com/v1","protocol":"anthropic","api_key":"k","model":"m"}}
+	}`)
+	captureStdout(t, func() {
+		if err := runConfigModelEffort("openai", "m", "minimal"); err != nil {
+			t.Fatalf("built-in override with a shadowing custom entry: %v", err)
+		}
+	})
+
+	// The override also wins over an Anthropic preset.
+	effortTestHome(t, `{
+		"provider":"anthropic",
+		"providers":{"anthropic":{"protocol":"openai","api_key":"k","model":"m"}}
+	}`)
+	captureStdout(t, func() {
+		if err := runConfigModelEffort("anthropic", "m", "minimal"); err != nil {
+			t.Fatalf("openai override on an anthropic provider: %v", err)
+		}
+	})
+}
+
+func TestConfigModelEffortUsesNormalizedNativeKey(t *testing.T) {
+	path := effortTestHome(t, `{"provider":"anthropic","providers":{"anthropic":{"api_key":"k","model":"claude-x[1m]"}}}`)
+
+	captureStdout(t, func() {
+		if err := runConfigModelEffort("anthropic", "claude-x[1m]", "HIGH"); err != nil {
+			t.Fatalf("set: %v", err)
+		}
+	})
+	cfg := readEffortConfig(t, path)
+	models := cfg["model_efforts"].(map[string]any)["anthropic"].(map[string]any)
+	if models["claude-x"] != "high" {
+		t.Errorf("saved keys = %v, want the suffix-free key", models)
+	}
+	if _, ok := models["claude-x[1m]"]; ok {
+		t.Error("suffix-bearing native key was stored")
+	}
+
+	out := captureStdout(t, func() {
+		if err := runConfigModelEffort("anthropic", "claude-x[1m]"); err != nil {
+			t.Fatalf("get: %v", err)
+		}
+	})
+	if !strings.Contains(out, "high") {
+		t.Errorf("get output = %q, want high", out)
+	}
+
+	captureStdout(t, func() {
+		if err := runConfigModelEffort("anthropic", "claude-x[1m]", "default"); err != nil {
+			t.Fatalf("remove: %v", err)
+		}
+	})
+	cfg = readEffortConfig(t, path)
+	if _, ok := cfg["model_efforts"]; ok {
+		t.Errorf("model_efforts survived removal: %v", cfg["model_efforts"])
+	}
+
+	if err := runConfigModelEffort("anthropic", "[1m]", "high"); err == nil || !strings.Contains(err.Error(), "context-length suffix") {
+		t.Fatalf("suffix-only model error = %v, want a suffix error", err)
+	}
+}
+
+func TestConfigModelEffortKeepsOpaqueProviderKeys(t *testing.T) {
+	path := effortTestHome(t, `{"provider":"chatgpt","model":"gpt-6[1m]"}`)
+	captureStdout(t, func() {
+		if err := runConfigModelEffort("chatgpt", "gpt-6[1m]", "minimal"); err != nil {
+			t.Fatalf("set: %v", err)
+		}
+	})
+	cfg := readEffortConfig(t, path)
+	models := cfg["model_efforts"].(map[string]any)["chatgpt"].(map[string]any)
+	if models["gpt-6[1m]"] != "minimal" {
+		t.Errorf("saved keys = %v, want the opaque id verbatim", models)
 	}
 }
 

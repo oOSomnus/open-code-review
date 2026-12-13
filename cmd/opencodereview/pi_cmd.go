@@ -13,6 +13,7 @@ import (
 	"text/tabwriter"
 	"time"
 
+	"github.com/alibaba/open-code-review/internal/llm"
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
 	"github.com/spf13/cobra"
 )
@@ -80,10 +81,11 @@ func sortModels(models []pibridge.Model) {
 // modelEffortLabel appends the levels Pi declares for a model, so the catalog
 // output tells the user which values `--model-effort` can actually use.
 func modelEffortLabel(model pibridge.Model) string {
-	if len(model.ThinkingLevels) == 0 {
+	levels := llm.SupportedModelEfforts(model.ThinkingLevels)
+	if len(levels) == 0 {
 		return ""
 	}
-	return "  (effort: " + strings.Join(model.ThinkingLevels, ", ") + ")"
+	return "  (effort: " + strings.Join(levels, ", ") + ")"
 }
 
 var piCmd = &cobra.Command{
@@ -181,8 +183,8 @@ var piModelsCmd = &cobra.Command{
 			return json.NewEncoder(cmd.OutOrStdout()).Encode(models)
 		}
 		if len(models) == 0 {
-			fmt.Fprintf(cmd.ErrOrStderr(), "No chat models are available for provider %q. It may only offer non-chat models, or its catalog could not be refreshed.\n", id)
-			return nil
+			_, err := fmt.Fprintf(cmd.ErrOrStderr(), "No chat models are available for provider %q. It may only offer non-chat models, or its catalog could not be refreshed.\n", id)
+			return err
 		}
 		w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 		for _, model := range models {
@@ -196,16 +198,22 @@ var piModelsCmd = &cobra.Command{
 // provider exactly, and an empty group says so rather than disappearing.
 func printPiCatalog(out, errOut io.Writer, catalog []pibridge.CatalogEntry) error {
 	if len(catalog) == 0 {
-		fmt.Fprintln(errOut, "The installed Pi SDK exposes no providers.")
-		return nil
+		_, err := fmt.Fprintln(errOut, "The installed Pi SDK exposes no providers.")
+		return err
 	}
 	for i, entry := range catalog {
 		if i > 0 {
-			fmt.Fprintln(out)
+			if _, err := fmt.Fprintln(out); err != nil {
+				return err
+			}
 		}
-		fmt.Fprintf(out, "%s\t%s\n", entry.Provider.ID, entry.Provider.Name)
+		if _, err := fmt.Fprintf(out, "%s\t%s\n", entry.Provider.ID, entry.Provider.Name); err != nil {
+			return err
+		}
 		if len(entry.Models) == 0 {
-			fmt.Fprintln(out, "  (no chat models)")
+			if _, err := fmt.Fprintln(out, "  (no chat models)"); err != nil {
+				return err
+			}
 		} else {
 			w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 			for _, model := range entry.Models {
@@ -216,7 +224,9 @@ func printPiCatalog(out, errOut io.Writer, catalog []pibridge.CatalogEntry) erro
 			}
 		}
 		if entry.RefreshFailed {
-			fmt.Fprintln(out, "  catalog refresh failed; showing cached models")
+			if _, err := fmt.Fprintln(out, "  catalog refresh failed; showing cached models"); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

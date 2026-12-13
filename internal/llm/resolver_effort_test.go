@@ -79,6 +79,38 @@ func TestResolveModelEffortRejectsInvalidSavedValue(t *testing.T) {
 	}
 }
 
+func TestResolveSavedModelEffortUsesNormalizedNativeKey(t *testing.T) {
+	clearLLMEnv(t)
+	path := piConfigFile(t, `{
+		"provider":"openai",
+		"providers":{"openai":{"api_key":"k","model":"m[1m]"}},
+		"model_efforts":{"openai":{"m":"high"}}
+	}`)
+	ep, err := ResolveEndpoint(path)
+	if err != nil {
+		t.Fatalf("ResolveEndpoint: %v", err)
+	}
+	if ep.ModelEffort != "high" {
+		t.Errorf("effort = %q, want the saved high under the normalized key", ep.ModelEffort)
+	}
+	if ep.Model != "m" {
+		t.Errorf("wire model = %q, want the suffix stripped", ep.Model)
+	}
+
+	path = piConfigFile(t, `{
+		"provider":"pi:openai",
+		"model":"m[1m]",
+		"model_efforts":{"pi:openai":{"m[1m]":"low"}}
+	}`)
+	ep, err = ResolveEndpoint(path)
+	if err != nil {
+		t.Fatalf("resolve Pi: %v", err)
+	}
+	if ep.ModelEffort != "low" {
+		t.Errorf("opaque Pi model effort = %q, want low", ep.ModelEffort)
+	}
+}
+
 func TestResolveModelEffortIgnoresOtherModels(t *testing.T) {
 	clearLLMEnv(t)
 	path := piConfigFile(t, `{

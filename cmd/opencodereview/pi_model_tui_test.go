@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -108,6 +109,46 @@ func TestPiModelPickerCancel(t *testing.T) {
 	}
 }
 
+func TestPiModelPickerRejectsFilteredProvider(t *testing.T) {
+	m := newPiModelPicker(testPiCatalog(), "", "")
+	m.filter.SetValue("no-such-provider")
+	m.applyFilter()
+	m, _ = updatePicker(t, m, enterKey())
+	if m.step != piPickerProviders || m.confirmed {
+		t.Fatalf("hidden provider opened: step=%v confirmed=%v", m.step, m.confirmed)
+	}
+}
+
+func TestPiModelPickerCtrlCDuringFilter(t *testing.T) {
+	m := newPiModelPicker(testPiCatalog(), "", "")
+	m, _ = updatePicker(t, m, tea.KeyPressMsg{Code: '/'})
+	if !m.filtering {
+		t.Fatal("filter did not start")
+	}
+	m, _ = updatePicker(t, m, tea.KeyPressMsg{Code: 'z', Text: "z"})
+	result, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
+	final := result.(piModelPicker)
+	if !final.cancelled || cmd == nil {
+		t.Fatalf("Ctrl+C during filtering did not cancel: %+v", final)
+	}
+}
+
+func TestPiModelPickerKeepsSelectionVisible(t *testing.T) {
+	catalog := []pibridge.CatalogEntry{{Provider: pibridge.Provider{ID: "alpha", Name: "Alpha"}}}
+	for i := range 100 {
+		catalog[0].Models = append(catalog[0].Models, pibridge.Model{ID: "m" + strconv.Itoa(i)})
+	}
+	m := newPiModelPicker(catalog, "pi:alpha", "m99")
+	m.height = 12
+	content := m.View().Content
+	if !strings.Contains(content, "m99") {
+		t.Errorf("selected model is outside the rendered window:\n%s", content)
+	}
+	if lines := strings.Count(content, "\n"); lines > 12 {
+		t.Errorf("view = %d lines, want at most the terminal height", lines)
+	}
+}
+
 func TestPiModelPickerEmptyCatalog(t *testing.T) {
 	m := newPiModelPicker(nil, "", "")
 	m, _ = updatePicker(t, m, enterKey())
@@ -150,6 +191,33 @@ func TestApplyPiModelSelectionPersistsBothFields(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"future_key"`) {
 		t.Errorf("unknown config fields were dropped:\n%s", raw)
+	}
+}
+
+func TestApplyPiModelSelectionRejectsCustomProviderCollision(t *testing.T) {
+	dir := t.TempDir()
+	configPath := filepath.Join(dir, "config.json")
+	original := `{"provider":"custom","custom_providers":{"pi:openai":{"url":"https://example.com/v1","protocol":"openai","api_key":"secret","model":"keep"}}}`
+	if err := os.WriteFile(configPath, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := loadOrCreateConfig(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = applyPiModelSelection(cfg, configPath, "pi:openai", "gpt-6")
+	if err == nil || !strings.Contains(err.Error(), "custom provider") {
+		t.Fatalf("error = %v, want the custom-provider collision", err)
+	}
+	raw, err := os.ReadFile(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != original {
+		t.Errorf("config changed on rejection:\n%s", raw)
+	}
+	if cfg.CustomProviders["pi:openai"].Model != "keep" {
+		t.Errorf("custom entry changed in memory: %+v", cfg.CustomProviders["pi:openai"])
 	}
 }
 

@@ -26,11 +26,44 @@ type wbArtifact struct {
 	label  string
 	repo   string
 	runErr error
-	raw    bool // captured command stdout, not a report format
+	info   os.FileInfo // publication identity; nil for a path-only artifact
+	raw    bool        // captured command stdout, not a report format
 }
 
 func (a *wbArtifact) isHTML() bool {
-	return !a.raw && strings.EqualFold(filepath.Ext(a.path), ".html")
+	if a.raw {
+		return false
+	}
+	if format := strings.ToLower(strings.TrimSpace(a.format)); format != "" {
+		return format == "html"
+	}
+	return strings.EqualFold(filepath.Ext(a.path), ".html")
+}
+
+var errReportChanged = errors.New("report file changed since this run")
+
+// open returns a checked descriptor for the artifact. When the artifact knows
+// the file its run published, a replacement or in-place rewrite is rejected
+// instead of showing another run's report.
+func (a *wbArtifact) open() (*os.File, error) {
+	f, err := os.Open(a.path)
+	if err != nil {
+		return nil, fmt.Errorf("open report: %w", err)
+	}
+	info, err := f.Stat()
+	if err != nil {
+		_ = f.Close()
+		return nil, fmt.Errorf("open report: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		_ = f.Close()
+		return nil, fmt.Errorf("open report: %s is not a regular file", a.path)
+	}
+	if a.info != nil && (!os.SameFile(a.info, info) || a.info.Size() != info.Size() || !a.info.ModTime().Equal(info.ModTime())) {
+		_ = f.Close()
+		return nil, errReportChanged
+	}
+	return f, nil
 }
 
 // wbOutput is the scrollable result page.
@@ -42,6 +75,7 @@ type wbOutput struct {
 	returnPage wbPage
 	artifact   *wbArtifact
 	truncated  bool
+	notices    []string
 }
 
 // wbSave is the Save as prompt for one artifact.
@@ -84,19 +118,31 @@ func resolveWorkbenchDestination(cwd, raw string) (string, error) {
 	return raw, nil
 }
 
-// saveWorkbenchArtifact streams src into a same-directory temporary file and
-// atomically renames it onto dst. The source is never modified and a failed
-// copy leaves any existing destination untouched.
-func saveWorkbenchArtifact(src, dst string) error {
-	in, err := os.Open(src)
+// saveWorkbenchArtifact streams an artifact into a same-directory temporary
+// file and atomically renames it onto dst. The source is never modified, a
+// failed copy leaves any existing destination untouched, and an existing
+// destination keeps its permission bits.
+func saveWorkbenchArtifact(artifact *wbArtifact, dst string) error {
+	in, err := artifact.open()
 	if err != nil {
-		return fmt.Errorf("open report: %w", err)
+		return err
 	}
 	defer in.Close()
 
 	commitPath, err := resolveOutputCommitPath(dst)
 	if err != nil {
 		return err
+	}
+	var existingMode os.FileMode
+	hasExistingMode := false
+	if info, statErr := os.Stat(commitPath); statErr == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", commitPath)
+		}
+		existingMode = info.Mode() & (os.ModePerm | os.ModeSetuid | os.ModeSetgid | os.ModeSticky)
+		hasExistingMode = true
+	} else if !os.IsNotExist(statErr) {
+		return fmt.Errorf("inspect destination %s: %w", commitPath, statErr)
 	}
 	tmp, err := createOutputTemp(filepath.Dir(commitPath))
 	if err != nil {
@@ -105,6 +151,11 @@ func saveWorkbenchArtifact(src, dst string) error {
 	tmpPath := tmp.Name()
 	fail := func(cause error) error {
 		return errors.Join(cause, cleanupOutputTemp(tmp, tmpPath))
+	}
+	if hasExistingMode {
+		if err := tmp.Chmod(existingMode); err != nil {
+			return fail(fmt.Errorf("preserve destination permissions for %s: %w", dst, err))
+		}
 	}
 	if _, err := io.Copy(tmp, in); err != nil {
 		return fail(fmt.Errorf("copy report: %w", err))
@@ -128,14 +179,14 @@ func readWorkbenchArtifact(artifact *wbArtifact) (content string, truncated bool
 	if artifact == nil {
 		return "", false, errors.New("no report selected")
 	}
+	f, err := artifact.open()
+	if err != nil {
+		return "", false, err
+	}
+	defer f.Close()
 	if artifact.isHTML() {
 		return "HTML report written to:\n" + artifact.path + "\n\nOpen it in a browser to view the review.", false, nil
 	}
-	f, err := os.Open(artifact.path)
-	if err != nil {
-		return "", false, fmt.Errorf("open report: %w", err)
-	}
-	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, wbPreviewLimit+1))
 	if err != nil {
 		return "", false, fmt.Errorf("read report: %w", err)
@@ -172,15 +223,18 @@ func reportFormatForPath(path string) string {
 
 // publishedArtifact reports whether path is a regular file that this action
 // wrote. prior is the pre-run identity for a chosen path; a temp path has none.
-func publishedArtifact(path string, prior os.FileInfo) bool {
+func publishedArtifact(path string, prior os.FileInfo) os.FileInfo {
 	now, err := os.Stat(path)
 	if err != nil || !now.Mode().IsRegular() {
-		return false
+		return nil
 	}
 	if prior == nil {
-		return true
+		return now
 	}
-	return !os.SameFile(prior, now)
+	if os.SameFile(prior, now) {
+		return nil
+	}
+	return now
 }
 
 func statWorkbenchPath(path string) os.FileInfo {

@@ -13,6 +13,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/alibaba/open-code-review/internal/llm"
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
 )
 
@@ -202,7 +203,7 @@ func (m piModelPicker) selectCurrent() (tea.Model, tea.Cmd) {
 	switch m.step {
 	case piPickerProviders:
 		entry, ok := m.currentEntry()
-		if !ok {
+		if !ok || !m.providerVisible(m.providerIdx) {
 			return m, nil
 		}
 		if len(entry.Models) == 0 {
@@ -238,6 +239,10 @@ func (m piModelPicker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		return m, nil
 	case tea.KeyPressMsg:
+		if msg.String() == "ctrl+c" {
+			m.cancelled = true
+			return m, tea.Quit
+		}
 		if m.filtering {
 			switch msg.String() {
 			case "esc":
@@ -254,9 +259,6 @@ func (m piModelPicker) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 		switch msg.String() {
-		case "ctrl+c":
-			m.cancelled = true
-			return m, tea.Quit
 		case "esc":
 			if strings.TrimSpace(m.filter.Value()) != "" {
 				m.clearFilter()
@@ -297,14 +299,33 @@ func (m piModelPicker) View() tea.View {
 	s.WriteString("\n")
 	s.WriteString("  Filter: " + m.filter.View() + "\n\n")
 
+	reserved := 8
+	if m.message != "" {
+		reserved += 3
+	}
+	if m.step == piPickerModels {
+		if entry, ok := m.currentEntry(); ok && entry.RefreshFailed {
+			reserved += 3
+		}
+	}
+	rows := max(1, m.height-reserved)
+
 	if len(m.catalog) == 0 {
 		s.WriteString(tuiDimStyle.Render("  No Pi providers are available. Run 'ocr pi install' first."))
 		s.WriteString("\n")
 	} else if m.step == piPickerProviders {
-		for i, entry := range m.catalog {
-			if !m.providerVisible(i) {
-				continue
+		positions := make([]int, 0, len(m.catalog))
+		for i := range m.catalog {
+			if m.providerVisible(i) {
+				positions = append(positions, i)
 			}
+		}
+		if len(positions) == 0 {
+			s.WriteString(tuiDimStyle.Render("  No providers match the filter.") + "\n")
+		}
+		start, end := visibleWindow(positions, m.providerIdx, rows)
+		for _, i := range positions[start:end] {
+			entry := m.catalog[i]
 			isCursor := i == m.providerIdx
 			s.WriteString(listCursorPrefix(isCursor))
 			s.WriteString(renderListName(fmt.Sprintf("%s  %s", piProviderSelection(entry.Provider.ID), entry.Provider.Name), isCursor))
@@ -319,18 +340,26 @@ func (m piModelPicker) View() tea.View {
 			s.WriteString(tuiDimStyle.Render("  This provider exposes no chat models."))
 			s.WriteString("\n")
 		}
-		for i, model := range entry.Models {
-			if !m.modelVisible(i) {
-				continue
+		positions := make([]int, 0, len(entry.Models))
+		for i := range entry.Models {
+			if m.modelVisible(i) {
+				positions = append(positions, i)
 			}
+		}
+		if len(positions) == 0 && len(entry.Models) > 0 {
+			s.WriteString(tuiDimStyle.Render("  No models match the filter.") + "\n")
+		}
+		start, end := visibleWindow(positions, m.modelIdx, rows)
+		for _, i := range positions[start:end] {
+			model := entry.Models[i]
 			isCursor := i == m.modelIdx
 			s.WriteString(listCursorPrefix(isCursor))
 			s.WriteString(renderListName(model.ID, isCursor))
 			if model.Name != "" && model.Name != model.ID {
 				s.WriteString("  " + tuiDimStyle.Render(model.Name))
 			}
-			if len(model.ThinkingLevels) > 0 {
-				s.WriteString("  " + tuiDimStyle.Render("effort: "+strings.Join(model.ThinkingLevels, ", ")))
+			if levels := llm.SupportedModelEfforts(model.ThinkingLevels); len(levels) > 0 {
+				s.WriteString("  " + tuiDimStyle.Render("effort: "+strings.Join(levels, ", ")))
 			}
 			s.WriteString("\n")
 		}
@@ -357,6 +386,29 @@ func (m piModelPicker) View() tea.View {
 	v := tea.NewView(s.String())
 	v.AltScreen = true
 	return v
+}
+
+// visibleWindow returns the slice bounds that keep the selected position
+// inside a list of at most rows entries.
+func visibleWindow(positions []int, selected, rows int) (start, end int) {
+	if len(positions) == 0 {
+		return 0, 0
+	}
+	position := 0
+	for i, value := range positions {
+		if value == selected {
+			position = i
+			break
+		}
+	}
+	if position >= rows {
+		start = position - rows + 1
+	}
+	if maxStart := len(positions) - rows; start > maxStart {
+		start = max(0, maxStart)
+	}
+	end = min(len(positions), start+rows)
+	return start, end
 }
 
 // runPiPicker runs the shared picker over an already loaded catalog. An empty
@@ -406,6 +458,9 @@ func runPiConfigModel(cfg *Config, configPath string) error {
 func applyPiModelSelection(cfg *Config, configPath, provider, model string) error {
 	if provider == "" || model == "" {
 		return fmt.Errorf("a Pi provider and model are required")
+	}
+	if _, exists := cfg.CustomProviders[provider]; exists {
+		return fmt.Errorf("provider %q is already configured as a custom provider; rename or remove that entry before selecting it from Pi", provider)
 	}
 	if err := setConfigValue(cfg, "provider", provider); err != nil {
 		return err

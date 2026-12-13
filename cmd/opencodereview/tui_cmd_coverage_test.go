@@ -6,14 +6,17 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
+	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
@@ -134,6 +137,26 @@ func TestWorkbenchRendersEveryPage(t *testing.T) {
 	}
 }
 
+func TestWorkbenchPiEffortActionsRespectCatalogLevels(t *testing.T) {
+	m := testWorkbench(t)
+	m.models.choice = wbModelChoice{provider: "pi:alpha", model: "a1", pi: true, piCatalogOK: true, thinking: []string{"off"}}
+	if actions := m.modelActions(); slices.Contains(actions, "Save reasoning effort...") {
+		t.Errorf("unsupported effort action offered: %v", actions)
+	}
+	m.cfg = &Config{ModelEfforts: map[string]map[string]string{"pi:alpha": {"a1": "low"}}}
+	actions := m.modelActions()
+	if slices.Contains(actions, "Save reasoning effort...") {
+		t.Error("Save offered for a verified empty level list")
+	}
+	if !slices.Contains(actions, "Clear saved reasoning effort") {
+		t.Errorf("Clear missing for a saved preference: %v", actions)
+	}
+	m.models.choice.thinking = []string{"off", "low"}
+	if actions := m.modelActions(); !slices.Contains(actions, "Save reasoning effort...") {
+		t.Errorf("supported level not offered: %v", actions)
+	}
+}
+
 func TestWorkbenchModelKeys(t *testing.T) {
 	m := testWorkbench(t)
 	m.page = wbPageModels
@@ -191,7 +214,7 @@ func TestWorkbenchProviderMenu(t *testing.T) {
 		m.page = wbPageProviders
 		m, _ = wbSend(t, m, wbEnter())
 		if m.busy {
-			m.cancelAction()
+			settleTestAction(m)
 		}
 		if m.page == wbPageConfigSet {
 			m.configSet = nil
@@ -335,6 +358,91 @@ func TestWorkbenchPasteRouting(t *testing.T) {
 	}
 }
 
+func TestWorkbenchConfigSetPasteMasksSecret(t *testing.T) {
+	m := testWorkbench(t)
+	m.configSet = newWBConfigSet()
+	m.page = wbPageConfigSet
+	for _, r := range "provider" {
+		m, _ = wbSend(t, m, wbRune(r))
+	}
+	if m.configSet.secret || m.configSet.value.EchoMode != textinput.EchoNormal {
+		t.Fatalf("plain key state = secret=%v echo=%v", m.configSet.secret, m.configSet.value.EchoMode)
+	}
+	m.configSet.value.SetValue("draft")
+	m, _ = wbSend(t, m, tea.PasteMsg{Content: "s.openai.api_key"})
+	if m.configSet.key.Value() != "providers.openai.api_key" {
+		t.Fatalf("key = %q", m.configSet.key.Value())
+	}
+	if !m.configSet.secret || m.configSet.value.EchoMode != textinput.EchoPassword {
+		t.Errorf("pasted secret key is not masked: secret=%v echo=%v", m.configSet.secret, m.configSet.value.EchoMode)
+	}
+	if m.configSet.value.Value() != "" {
+		t.Errorf("secret draft survived the switch: %q", m.configSet.value.Value())
+	}
+}
+
+func TestWorkbenchModelFilterPasteClampsCursor(t *testing.T) {
+	m := testWorkbench(t)
+	m.page = wbPageModels
+	m.models = newWBModels()
+	m.models.sub = 2
+	m.models.providers = []wbModelProvider{{provider: "p", models: []string{"alpha", "beta"}}}
+	m.models.modelCursor = 1
+	m.models.filter.Focus()
+	m, _ = wbSend(t, m, tea.PasteMsg{Content: "alpha"})
+	if m.models.modelCursor != 0 {
+		t.Fatalf("cursor = %d, want the clamped first match", m.models.modelCursor)
+	}
+	m, _ = wbSend(t, m, wbEnter())
+	if m.models.sub != 4 || m.models.choice.model != "alpha" {
+		t.Errorf("choice = %d %+v", m.models.sub, m.models.choice)
+	}
+}
+
+func TestWorkbenchFormShowsActiveEditor(t *testing.T) {
+	m := openWorkbenchOp(t, testWorkbench(t), "review")
+	m.form.cursor = formRowForFlag(m.form, "repo")
+	m, _ = wbSend(t, m, wbEnter())
+	m, _ = wbSend(t, m, wbRune('x'))
+	rows := m.form.rows()
+	if line := m.formLine(rows[m.form.cursor]); !strings.Contains(line, "x") {
+		t.Errorf("active editor is not rendered: %q", line)
+	}
+}
+
+func TestWorkbenchRepeatedSearchKeepsReturnPage(t *testing.T) {
+	m := openWorkbenchOp(t, testWorkbench(t), "review")
+	m, _ = wbSend(t, m, wbCtrl('k'))
+	search := m.search
+	m, _ = wbSend(t, m, wbCtrl('k'))
+	if m.search != search {
+		t.Fatal("repeated Ctrl+K replaced the open search")
+	}
+	if m.search.returnPage != wbPageOp {
+		t.Errorf("return page = %v, want the form", m.search.returnPage)
+	}
+	m, _ = wbSend(t, m, wbEsc())
+	if m.page != wbPageOp {
+		t.Errorf("Esc page = %v, want the form", m.page)
+	}
+}
+
+func TestWorkbenchPiCancelBackStaysInSource(t *testing.T) {
+	m := testWorkbench(t)
+	m.page = wbPageModels
+	m.models.sub = 3
+	picker := newPiModelPicker(nil, "", "")
+	m.models.picker = &picker
+	m, _ = wbSend(t, m, wbEsc())
+	if m.models.sub != 0 || m.models.picker != nil {
+		t.Fatalf("Pi cancel = sub %d picker %v", m.models.sub, m.models.picker)
+	}
+	m, _ = wbSend(t, m, wbCtrl('c'))
+	if m.page != wbPageProviders {
+		t.Errorf("page = %v, want the providers menu", m.page)
+	}
+}
+
 func TestWorkbenchConfigSetErrors(t *testing.T) {
 	m := testWorkbench(t)
 	m.configSet = newWBConfigSet()
@@ -407,7 +515,7 @@ func TestWorkbenchSessionKeysAndFocus(t *testing.T) {
 	if !m.busy {
 		t.Error("Enter in the id field did not reload")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	m.sessions.focus = 5
 	m.sessions.focusInputs(m.sessions.inputs())
 	m, _ = wbSend(t, m, wbRune('x'))
@@ -542,12 +650,18 @@ func TestWorkbenchCancelAndCleanup(t *testing.T) {
 	m.cancel = cancel
 	m.busy = true
 	m.sessions.loading = true
-	m.models.loading = true
 	m.cancelAction()
-	if m.busy || m.sessions.loading || m.models.loading {
-		t.Error("cancel did not clear loading state")
+	if !m.cancelling || !m.busy || !m.sessions.loading {
+		t.Error("cancel should wait for the child to settle")
 	}
-	if !strings.Contains(m.status, "Cancelled") {
+	if !strings.Contains(m.status, "Cancelling") {
+		t.Errorf("status = %q", m.status)
+	}
+	m, _ = wbSend(t, m, wbSessionsLoadedMsg{seq: m.seq})
+	if m.busy || m.cancelling || m.sessions.loading {
+		t.Error("settle did not clear the operation state")
+	}
+	if m.status != "Cancelled" {
 		t.Errorf("status = %q", m.status)
 	}
 }
@@ -557,11 +671,17 @@ func TestWorkbenchCatalogLoadingKeys(t *testing.T) {
 	m.page = wbPageModels
 	m.models.sub = 3
 	m.models.loading = true
+	m.busy = true
+	_, cancel := context.WithCancel(context.Background())
+	m.cancel = cancel
 	m, _ = wbSend(t, m, wbEsc())
-	if m.busy {
-		t.Error("Esc did not cancel the catalog load")
+	if !m.cancelling || !m.busy {
+		t.Error("Esc did not request cancellation")
 	}
-	m.models.loading = false
+	m, _ = wbSend(t, m, wbCatalogMsg{seq: m.seq})
+	if m.busy || m.cancelling || m.models.loading {
+		t.Error("catalog settle did not clear the operation state")
+	}
 	m.models.picker = nil
 	m, cmd := wbSend(t, m, wbEsc())
 	if m.models.sub != 0 || cmd != nil {
@@ -740,19 +860,19 @@ func TestResolveWorkbenchDestination(t *testing.T) {
 	if err != nil || got != file {
 		t.Errorf("resolve = %q, %v", got, err)
 	}
-	if !publishedArtifact(file, nil) {
+	if publishedArtifact(file, nil) == nil {
 		t.Error("existing regular file not recognized")
 	}
-	if publishedArtifact(dir, nil) {
+	if publishedArtifact(dir, nil) != nil {
 		t.Error("directory recognized as a published file")
 	}
-	if err := saveWorkbenchArtifact(filepath.Join(dir, "nope"), file); err == nil {
+	if err := saveWorkbenchArtifact(&wbArtifact{path: filepath.Join(dir, "nope")}, file); err == nil {
 		t.Error("missing source copied")
 	}
 }
 
 func TestBareRootWithoutTTYShowsHelp(t *testing.T) {
-	rootCmd.SetArgs(nil)
+	rootCmd.SetArgs([]string{})
 	t.Cleanup(func() { rootCmd.SetArgs(nil) })
 	out := captureStdout(t, func() {
 		if err := rootCmd.Execute(); err != nil {
@@ -1100,7 +1220,7 @@ func TestWorkbenchFormKeyCoverage(t *testing.T) {
 	if cmd == nil || !m.busy {
 		t.Errorf("help action cmd=%v busy=%v", cmd, m.busy)
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	m.page = wbPageOp
 	form.target = wbTargetCommit
 	form.commit.SetValue("")
@@ -1183,11 +1303,17 @@ func TestWorkbenchModelKeyCoverage(t *testing.T) {
 
 	m.models.sub = 3
 	m.models.loading = true
+	m.busy = true
+	_, cancel := context.WithCancel(context.Background())
+	m.cancel = cancel
 	m, _ = wbSend(t, m, wbEsc())
-	if m.models.loading {
-		t.Error("loading esc did not cancel")
+	if !m.cancelling || !m.models.loading {
+		t.Error("loading esc did not request cancellation")
 	}
-	m.models.loading = false
+	m, _ = wbSend(t, m, wbCatalogMsg{seq: m.seq})
+	if m.models.loading {
+		t.Error("catalog settle did not clear loading")
+	}
 	m.models.picker = nil
 	m, _ = wbSend(t, m, wbEsc())
 	if m.models.sub != 0 {
@@ -1198,7 +1324,7 @@ func TestWorkbenchModelKeyCoverage(t *testing.T) {
 	if cmd == nil {
 		t.Error("retry produced no command")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 
 	catalog := []pibridge.CatalogEntry{
 		{Provider: pibridge.Provider{ID: "a-empty", Name: "Empty"}, Models: nil},
@@ -1260,7 +1386,7 @@ func TestWorkbenchModelKeyCoverage(t *testing.T) {
 	if cmd == nil {
 		t.Error("effort save produced no command")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	m.models.sub = 5
 	m, _ = wbSend(t, m, wbEsc())
 	if m.models.sub != 4 {
@@ -1312,6 +1438,378 @@ func TestWorkbenchPiCatalogLoading(t *testing.T) {
 	}
 }
 
+func TestWorkbenchSessionRmYesBeforeSeparator(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a POSIX shell script")
+	}
+	m := testWorkbench(t)
+	m.exe = writeFakeExecutable(t, `printf 'ran:%s' "$*"`)
+	updated, _ := m.openOperationWith("session rm", nil, map[int]string{0: "s1"})
+	m = updated.(*wbModel)
+	updated, cmd := m.submitForm()
+	m = updated.(*wbModel)
+	if cmd != nil || m.page != wbPageConfirm {
+		t.Fatalf("confirm page = %v cmd=%v", m.page, cmd)
+	}
+	m, cmd = wbSend(t, m, wbRune('y'))
+	if cmd == nil {
+		t.Fatal("confirmation produced no command")
+	}
+	msg := cmd().(wbActionResultMsg)
+	joined := strings.Join(msg.action.args, " ")
+	if !strings.Contains(joined, "--yes -- s1") {
+		t.Errorf("argv = %q, want --yes before the separator", joined)
+	}
+	if strings.Count(joined, "s1") != 1 {
+		t.Errorf("argv = %q, want exactly one session id", joined)
+	}
+}
+
+func TestDecodeSessionListStreamsLargePayload(t *testing.T) {
+	items := make([]session.Summary, 30000)
+	for i := range items {
+		items[i] = session.Summary{SessionID: "s" + strings.Repeat("0", 5) + string(rune('a'+i%26))}
+	}
+	items[len(items)-1].SessionID = "last"
+	payload, err := json.Marshal(items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(payload) <= wbPreviewLimit {
+		t.Fatalf("fixture = %d bytes, want more than the preview limit", len(payload))
+	}
+	decoded, err := decodeSessionList(bytes.NewReader(payload))
+	if err != nil {
+		t.Fatalf("decodeSessionList: %v", err)
+	}
+	if len(decoded) != len(items) || decoded[len(decoded)-1].SessionID != "last" {
+		t.Errorf("decoded %d items ending %q", len(decoded), decoded[len(decoded)-1].SessionID)
+	}
+	if _, err := decodeSessionList(strings.NewReader(`[] {"x":1}`)); err == nil {
+		t.Error("trailing data was accepted")
+	}
+	if empty, err := decodeSessionList(strings.NewReader("null")); err != nil || len(empty) != 0 {
+		t.Errorf("null decode = %v/%v", empty, err)
+	}
+}
+
+func TestWorkbenchLoadSessionsBeyondPreviewLimit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a POSIX shell script")
+	}
+	items := make([]session.Summary, 30000)
+	for i := range items {
+		items[i] = session.Summary{SessionID: "s" + strings.Repeat("0", 5), RepoDir: "/r"}
+	}
+	items[len(items)-1].SessionID = "last"
+	payload, err := json.Marshal(items)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "sessions.json")
+	if err := os.WriteFile(path, payload, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m := testWorkbench(t)
+	m.exe = writeFakeExecutable(t, `cat '`+path+`'`)
+	msg := m.loadSessions()().(wbSessionsLoadedMsg)
+	if msg.err != nil {
+		t.Fatalf("loadSessions: %v", msg.err)
+	}
+	if len(msg.items) != len(items) || msg.items[len(msg.items)-1].SessionID != "last" {
+		t.Errorf("loaded %d items ending %q", len(msg.items), msg.items[len(msg.items)-1].SessionID)
+	}
+}
+
+func TestWorkbenchPiCatalogWithoutConfig(t *testing.T) {
+	m := testWorkbench(t)
+	m.cfg = nil
+	m.cfgErr = "invalid config"
+	m.page = wbPageModels
+	m.models.sub = 3
+	catalog := []pibridge.CatalogEntry{{Provider: pibridge.Provider{ID: "p", Name: "P"}, Models: []pibridge.Model{{ID: "m"}}}}
+	m, _ = wbSend(t, m, wbCatalogMsg{seq: m.seq, catalog: catalog})
+	if m.models.picker == nil || m.models.sub != 3 {
+		t.Fatalf("picker = %v sub = %d", m.models.picker, m.models.sub)
+	}
+	m.models.catalog = catalog
+	m, _ = wbSend(t, m, wbCatalogMsg{seq: m.seq, err: errors.New("refresh failed")})
+	if !strings.Contains(m.models.err, "refresh failed") || m.models.picker == nil {
+		t.Errorf("cached error = %q picker=%v", m.models.err, m.models.picker)
+	}
+	m, _ = wbSend(t, m, wbEnter())
+	if m.models.picker == nil || m.models.picker.step != piPickerModels {
+		t.Fatalf("provider selection = %+v", m.models.picker)
+	}
+	m, _ = wbSend(t, m, wbEnter())
+	if m.models.sub != 4 || !m.models.choice.pi || m.models.choice.model != "m" {
+		t.Errorf("selection = sub %d choice %+v", m.models.sub, m.models.choice)
+	}
+}
+
+func TestWorkbenchSettleKeepsUserPaths(t *testing.T) {
+	m := testWorkbench(t)
+	tempPath, err := tempReportPath("json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tempPath, []byte("temp"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m.settleAction(wbAction{report: true, reportPath: tempPath, tempReport: true}, nil)
+	if _, err := os.Stat(tempPath); !os.IsNotExist(err) {
+		t.Error("owned report survived settlement")
+	}
+	if _, err := os.Stat(filepath.Dir(tempPath)); !os.IsNotExist(err) {
+		t.Error("owned directory survived settlement")
+	}
+
+	userDir := t.TempDir()
+	userFile := filepath.Join(userDir, "chosen.json")
+	if err := os.WriteFile(userFile, []byte("chosen"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m.settleAction(wbAction{report: true, reportPath: userFile}, nil)
+	if _, err := os.Stat(userFile); err != nil {
+		t.Errorf("user-chosen file was removed: %v", err)
+	}
+	if _, err := os.Stat(userDir); err != nil {
+		t.Errorf("user-chosen directory was removed: %v", err)
+	}
+}
+
+func TestWorkbenchCancelDiscardsResultFiles(t *testing.T) {
+	m := testWorkbench(t)
+	path, err := tempReportPath("json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("partial"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m.busy = true
+	m.cancel = func() {}
+	m.pending[path] = true
+	action := wbAction{report: true, reportPath: path, tempReport: true, returnPage: wbPageOp}
+	m.cancelAction()
+	m, _ = wbSend(t, m, wbActionResultMsg{seq: m.seq, action: action, artifacts: []wbArtifact{{path: path}}})
+	if m.status != "Cancelled" || m.busy || m.cancelling {
+		t.Errorf("state = %q busy=%v cancelling=%v", m.status, m.busy, m.cancelling)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Error("cancelled report survived")
+	}
+	if len(m.artifacts) != 0 {
+		t.Errorf("cancelled artifact was published: %+v", m.artifacts)
+	}
+}
+
+func TestWorkbenchSingleInflightOperation(t *testing.T) {
+	m := testWorkbench(t)
+	m.page = wbPageModels
+	m.models.choice = wbModelChoice{provider: "openai", model: "gpt-4o"}
+	m.models.sub = 4
+	updated, cmd := m.runModelAction("Test this model")
+	m = updated.(*wbModel)
+	if cmd == nil || !m.busy {
+		t.Fatalf("first action cmd=%v busy=%v", cmd, m.busy)
+	}
+	updated, second := m.runModelAction("Test this model")
+	m = updated.(*wbModel)
+	if second != nil {
+		t.Error("a second action started while the first was running")
+	}
+	if !strings.Contains(strings.ToLower(m.status), "wait") {
+		t.Errorf("status = %q", m.status)
+	}
+
+	m.cancelAction()
+	if !m.cancelling || !m.busy {
+		t.Fatalf("cancel state = %v/%v", m.cancelling, m.busy)
+	}
+	m, _ = wbSend(t, m, wbRune('j'))
+	if m.models.sub != 4 {
+		t.Errorf("gated key changed the page: %d", m.models.sub)
+	}
+
+	if err := os.WriteFile(m.configPath, []byte(`{"provider":"openai","model":"gpt-4o","model_efforts":{"openai":{"gpt-4o":"high"}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m, _ = wbSend(t, m, wbActionResultMsg{seq: m.seq, action: wbAction{reloadConfig: true}})
+	if m.busy || m.cancelling {
+		t.Error("result did not settle the operation")
+	}
+	if got := m.savedEffortFor("openai", "gpt-4o"); got != "high" {
+		t.Errorf("saved effort after cancellation = %q, want the published value", got)
+	}
+}
+
+func TestWorkbenchTruncationNotices(t *testing.T) {
+	m := testWorkbench(t)
+	m.page = wbPageModels
+	msg := wbActionResultMsg{
+		seq:             m.seq,
+		action:          wbAction{label: "Probe", showOutput: true},
+		output:          "out",
+		stdoutTruncated: true,
+		stderrTruncated: true,
+	}
+	m, _ = wbSend(t, m, msg)
+	if m.output == nil || !strings.Contains(m.output.content, "Standard output was truncated.") || !strings.Contains(m.output.content, "Standard error was truncated.") {
+		t.Errorf("output = %+v", m.output)
+	}
+
+	path, err := tempReportPath("text")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("body"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	action := wbAction{report: true, reportPath: path, tempReport: true, format: "text", label: "Review", returnPage: wbPageHome}
+	m, _ = wbSend(t, m, wbActionResultMsg{
+		seq:             m.seq,
+		action:          action,
+		stderrTruncated: true,
+		artifacts:       []wbArtifact{{path: path, format: "text", label: "Review"}},
+	})
+	if len(m.output.notices) != 1 || m.output.notices[0] != "Standard error was truncated." {
+		t.Errorf("artifact notices = %v", m.output.notices)
+	}
+	if content := m.View().Content; !strings.Contains(content, "Standard error was truncated.") {
+		t.Error("clipped stream is not shown on the output page")
+	}
+}
+
+func TestWorkbenchArtifactIdentityAndFormat(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "report.json")
+	if err := os.WriteFile(path, []byte("first"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	artifact := &wbArtifact{path: path, format: "json", info: statWorkbenchPath(path)}
+	if content, _, err := readWorkbenchArtifact(artifact); err != nil || content != "first" {
+		t.Fatalf("preview = %q/%v", content, err)
+	}
+	if err := os.WriteFile(path, []byte("second-longer"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := readWorkbenchArtifact(artifact); !errors.Is(err, errReportChanged) {
+		t.Errorf("in-place rewrite error = %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("first"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := readWorkbenchArtifact(artifact); !errors.Is(err, errReportChanged) {
+		t.Errorf("replacement error = %v", err)
+	}
+
+	htmlPath := filepath.Join(dir, "extensionless")
+	if err := os.WriteFile(htmlPath, []byte("<html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if content, _, err := readWorkbenchArtifact(&wbArtifact{path: htmlPath, format: "html"}); err != nil || !strings.Contains(content, "HTML report") {
+		t.Errorf("extensionless HTML preview = %q/%v", content, err)
+	}
+	jsonPath := filepath.Join(dir, "result.html")
+	if err := os.WriteFile(jsonPath, []byte(`{"a":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if content, _, err := readWorkbenchArtifact(&wbArtifact{path: jsonPath, format: "json"}); err != nil || strings.Contains(content, "HTML report") {
+		t.Errorf("JSON named .html preview = %q/%v", content, err)
+	}
+	rawPath := filepath.Join(dir, "raw.html")
+	if err := os.WriteFile(rawPath, []byte("captured"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if content, _, err := readWorkbenchArtifact(&wbArtifact{path: rawPath, format: "html", raw: true}); err != nil || content != "captured" {
+		t.Errorf("raw HTML preview = %q/%v", content, err)
+	}
+}
+
+func TestSaveWorkbenchArtifactPreservesMode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows does not honor Unix file modes the same way")
+	}
+	src := filepath.Join(t.TempDir(), "src.txt")
+	if err := os.WriteFile(src, []byte("new"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "dst.txt")
+	if err := os.WriteFile(dst, []byte("old"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(dst, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveWorkbenchArtifact(&wbArtifact{path: src}, dst); err != nil {
+		t.Fatalf("saveWorkbenchArtifact: %v", err)
+	}
+	info, err := os.Stat(dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Errorf("perm = %o, want the destination mode preserved", perm)
+	}
+	if data, _ := os.ReadFile(dst); string(data) != "new" {
+		t.Errorf("saved bytes = %q", data)
+	}
+}
+
+func TestSaveWorkbenchArtifactRefusesReplacedReport(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "report.txt")
+	if err := os.WriteFile(path, []byte("run-one"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	artifact := &wbArtifact{path: path, format: "text", info: statWorkbenchPath(path)}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("run-two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "copy.txt")
+	if err := saveWorkbenchArtifact(artifact, dst); !errors.Is(err, errReportChanged) {
+		t.Fatalf("error = %v, want the replaced-report rejection", err)
+	}
+	if _, err := os.Stat(dst); !os.IsNotExist(err) {
+		t.Error("destination was created from a replaced report")
+	}
+}
+
+func TestWorkbenchBrowserRefusesReplacedReport(t *testing.T) {
+	old := openReportInBrowser
+	defer func() { openReportInBrowser = old }()
+	called := false
+	openReportInBrowser = func(string) error { called = true; return nil }
+	m := testWorkbench(t)
+	path := filepath.Join(t.TempDir(), "report.html")
+	if err := os.WriteFile(path, []byte("<html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	artifact := &wbArtifact{path: path, format: "html", info: statWorkbenchPath(path)}
+	m.output = &wbOutput{artifact: artifact}
+	m.page = wbPageOutput
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("<html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	m, _ = wbSend(t, m, wbRune('o'))
+	if called {
+		t.Error("browser launched for a replaced report")
+	}
+	if !strings.Contains(m.status, "changed") {
+		t.Errorf("status = %q", m.status)
+	}
+}
+
 func TestWorkbenchReportHelperCoverage(t *testing.T) {
 	cases := map[string]string{"a.json": "json", "a.sarif": "sarif", "a.html": "html", "a.txt": "text", "a": "text"}
 	for path, want := range cases {
@@ -1319,20 +1817,24 @@ func TestWorkbenchReportHelperCoverage(t *testing.T) {
 			t.Errorf("format %q = %q, want %q", path, got, want)
 		}
 	}
-	if err := saveWorkbenchArtifact(filepath.Join(t.TempDir(), "missing"), filepath.Join(t.TempDir(), "out")); err == nil {
+	if err := saveWorkbenchArtifact(&wbArtifact{path: filepath.Join(t.TempDir(), "missing")}, filepath.Join(t.TempDir(), "out")); err == nil {
 		t.Error("missing source produced no error")
 	}
 	src := filepath.Join(t.TempDir(), "src.txt")
 	if err := os.WriteFile(src, []byte("data"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := saveWorkbenchArtifact(src, t.TempDir()); err == nil {
+	if err := saveWorkbenchArtifact(&wbArtifact{path: src}, t.TempDir()); err == nil {
 		t.Error("directory destination produced no error")
 	}
-	if err := saveWorkbenchArtifact(t.TempDir(), filepath.Join(t.TempDir(), "out")); err == nil {
+	if err := saveWorkbenchArtifact(&wbArtifact{path: t.TempDir()}, filepath.Join(t.TempDir(), "out")); err == nil {
 		t.Error("directory source produced no error")
 	}
-	if got, truncated, err := readWorkbenchArtifact(&wbArtifact{path: "/tmp/x.html", format: "html"}); err != nil || truncated || !strings.Contains(got, "HTML report") {
+	htmlPath := filepath.Join(t.TempDir(), "x.html")
+	if err := os.WriteFile(htmlPath, []byte("<html>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, truncated, err := readWorkbenchArtifact(&wbArtifact{path: htmlPath, format: "html"}); err != nil || truncated || !strings.Contains(got, "HTML report") {
 		t.Errorf("html preview = %q/%v/%v", got, truncated, err)
 	}
 }

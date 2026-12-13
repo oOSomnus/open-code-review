@@ -196,9 +196,15 @@ func runConfigModelEffort(provider, model string, levelArg ...string) error {
 		return err
 	}
 
+	protocol := modelEffortProtocol(cfg, provider)
+	key := llm.ModelEffortKey(provider, protocol, model)
+	if key == "" {
+		return fmt.Errorf("model %q has no model ID after removing the context-length suffix", model)
+	}
+
 	stored := ""
 	if models, ok := cfg.ModelEfforts[provider]; ok {
-		stored = models[model]
+		stored = models[key]
 	}
 	if len(levelArg) == 0 {
 		effective := llm.ModelEffortDefault
@@ -220,7 +226,6 @@ func runConfigModelEffort(provider, model string, levelArg ...string) error {
 		return err
 	}
 	if level != "" {
-		protocol := modelEffortProtocol(cfg, provider)
 		if err := llm.ValidateModelEffortForProtocol(protocol, level); err != nil {
 			return err
 		}
@@ -228,7 +233,7 @@ func runConfigModelEffort(provider, model string, levelArg ...string) error {
 	if level == "" {
 		if cfg.ModelEfforts != nil {
 			if models, ok := cfg.ModelEfforts[provider]; ok {
-				delete(models, model)
+				delete(models, key)
 				if len(models) == 0 {
 					delete(cfg.ModelEfforts, provider)
 				}
@@ -247,7 +252,7 @@ func runConfigModelEffort(provider, model string, levelArg ...string) error {
 	if cfg.ModelEfforts[provider] == nil {
 		cfg.ModelEfforts[provider] = make(map[string]string)
 	}
-	cfg.ModelEfforts[provider][model] = level
+	cfg.ModelEfforts[provider][key] = level
 	if err := saveConfig(configPath, cfg); err != nil {
 		return err
 	}
@@ -297,13 +302,22 @@ func validateModelEffortModel(model string) error {
 }
 
 // modelEffortProtocol reports the wire protocol that will carry the setting.
-// A custom entry wins over a preset with the same name, matching resolution.
+// Precedence matches endpoint resolution: a built-in provider reads its
+// providers.<name> section, a custom provider must be configured, and any
+// other name is a Pi selection. A custom_providers entry keeps its meaning even
+// when its name looks like a Pi provider.
 func modelEffortProtocol(cfg *Config, provider string) string {
+	if preset, ok := llm.LookupProvider(provider); ok {
+		if preset.Name == "chatgpt" {
+			return llm.ProtocolOpenAIResponses
+		}
+		if entry, ok := cfg.Providers[provider]; ok && entry.Protocol != "" {
+			return llm.NormalizeProtocol(entry.Protocol)
+		}
+		return llm.NormalizeProtocol(preset.Protocol)
+	}
 	if entry, ok := cfg.CustomProviders[provider]; ok {
 		return llm.NormalizeProtocol(entry.Protocol)
-	}
-	if preset, ok := llm.LookupProvider(provider); ok {
-		return preset.Protocol
 	}
 	return pibridge.Protocol
 }

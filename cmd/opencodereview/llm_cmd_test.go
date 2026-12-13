@@ -279,6 +279,21 @@ func TestSecondTurnPairsEveryToolCall(t *testing.T) {
 	}
 }
 
+func TestLLMConnectionTestResolutionHonorsCanceledContext(t *testing.T) {
+	t.Setenv("OCR_HOME", t.TempDir())
+	path := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(path, []byte(`{"provider":"chatgpt","model":"gpt-6","providers":{"chatgpt":{}}}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var out bytes.Buffer
+	err := runLLMConnectionTest(ctx, path, llm.ResolveOptions{}, &out)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("error = %v, want context.Canceled from resolution", err)
+	}
+}
+
 func TestLLMConnectionTestOverridesWithoutChangingConfig(t *testing.T) {
 	task, err := testconnection.LoadDefault()
 	if err != nil {

@@ -4,8 +4,10 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -156,6 +158,37 @@ func TestPiModelsCLITextCatalog(t *testing.T) {
 		if !strings.Contains(stdout, want) {
 			t.Errorf("catalog text missing %q:\n%s", want, stdout)
 		}
+	}
+}
+
+func TestPrintPiCatalogFiltersUnsupportedEffortLevels(t *testing.T) {
+	catalog := []pibridge.CatalogEntry{{
+		Provider: pibridge.Provider{ID: "alpha", Name: "Alpha"},
+		Models:   []pibridge.Model{{ID: "m", Name: "M", ThinkingLevels: []string{"off", "low"}}},
+	}}
+	var out, errOut bytes.Buffer
+	if err := printPiCatalog(&out, &errOut, catalog); err != nil {
+		t.Fatalf("printPiCatalog: %v", err)
+	}
+	if !strings.Contains(out.String(), "effort: low") {
+		t.Errorf("supported level missing:\n%s", out.String())
+	}
+	if strings.Contains(out.String(), "off") {
+		t.Errorf("unsupported level advertised:\n%s", out.String())
+	}
+}
+
+type piCatalogFailingWriter struct{}
+
+func (piCatalogFailingWriter) Write([]byte) (int, error) { return 0, errors.New("write failed") }
+
+func TestPrintPiCatalogReturnsWriteErrors(t *testing.T) {
+	catalog := []pibridge.CatalogEntry{{Provider: pibridge.Provider{ID: "empty", Name: "Empty"}}}
+	if err := printPiCatalog(piCatalogFailingWriter{}, io.Discard, catalog); err == nil {
+		t.Error("empty group write error was discarded")
+	}
+	if err := printPiCatalog(io.Discard, piCatalogFailingWriter{}, nil); err == nil {
+		t.Error("empty catalog diagnostic write error was discarded")
 	}
 }
 

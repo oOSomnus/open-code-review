@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -395,6 +396,11 @@ func (f *wbOpForm) cycleFlag(control *wbFlagControl, delta int) {
 	}
 	control.set = true
 	control.value = options[next]
+}
+
+// isEditing reports whether input is the field the caret is in.
+func (f *wbOpForm) isEditing(input *textinput.Model) bool {
+	return f.editing && f.editingT == input
 }
 
 func (f *wbOpForm) textForRow(row wbRow) *textinput.Model {
@@ -887,28 +893,27 @@ func (m *wbModel) filteredModels() []string {
 	return out
 }
 
+// updateModelFilter keeps the native model cursor inside the filtered list.
+func (m *wbModel) updateModelFilter(msg tea.Msg) tea.Cmd {
+	var cmd tea.Cmd
+	m.models.filter, cmd = m.models.filter.Update(msg)
+	if matches := len(m.filteredModels()); m.models.modelCursor >= matches {
+		m.models.modelCursor = max(0, matches-1)
+	}
+	return cmd
+}
+
 func (m *wbModel) savedEffortFor(provider, model string) string {
 	if m.cfg == nil || m.cfg.ModelEfforts == nil {
 		return ""
 	}
-	return strings.TrimSpace(m.cfg.ModelEfforts[provider][model])
+	key := llm.ModelEffortKey(provider, modelEffortProtocol(m.cfg, provider), model)
+	return strings.TrimSpace(m.cfg.ModelEfforts[provider][key])
 }
 
 func (m *wbModel) modelEffortLevels() []string {
-	if m.models.choice.pi && len(m.models.choice.thinking) > 0 {
-		known := map[string]bool{}
-		for _, level := range llm.ModelEffortLevels {
-			known[level] = true
-		}
-		var levels []string
-		for _, level := range m.models.choice.thinking {
-			if known[level] {
-				levels = append(levels, level)
-			}
-		}
-		if len(levels) > 0 {
-			return levels
-		}
+	if m.models.choice.pi && m.models.choice.piCatalogOK {
+		return llm.SupportedModelEfforts(m.models.choice.thinking)
 	}
 	protocol := ""
 	if m.cfg != nil {
@@ -933,7 +938,9 @@ func (m *wbModel) modelActions() []string {
 		"Fill connection test",
 		"Test this model",
 		"Set as default",
-		"Save reasoning effort...",
+	}
+	if !m.models.choice.piCatalogOK || len(m.modelEffortLevels()) > 0 {
+		actions = append(actions, "Save reasoning effort...")
 	}
 	if m.savedEffortFor(m.models.choice.provider, m.models.choice.model) != "" {
 		actions = append(actions, "Clear saved reasoning effort")
@@ -969,6 +976,28 @@ func configKeyIsPlain(key string) bool {
 	return false
 }
 
+// updateInput routes typing and pasting through the same masking logic, so a
+// pasted key changes the secret state exactly like typed text.
+func (c *wbConfigSet) updateInput(msg tea.Msg) tea.Cmd {
+	var cmd tea.Cmd
+	if c.focus == 0 {
+		previousSecret := c.secret
+		c.key, cmd = c.key.Update(msg)
+		c.secret = !configKeyIsPlain(c.key.Value())
+		if c.secret {
+			c.value.EchoMode = textinput.EchoPassword
+		} else {
+			c.value.EchoMode = textinput.EchoNormal
+		}
+		if previousSecret != c.secret {
+			c.value.SetValue("")
+		}
+		return cmd
+	}
+	c.value, cmd = c.value.Update(msg)
+	return cmd
+}
+
 // --- Workbench model ---
 
 type wbModel struct {
@@ -983,6 +1012,7 @@ type wbModel struct {
 	homeCursor int
 	status     string
 	busy       bool
+	cancelling bool
 	seq        int
 	cancel     context.CancelFunc
 
@@ -1076,6 +1106,15 @@ func (m *wbModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.busy = false
 		m.cancel = nil
+		if m.cancelling {
+			m.cancelling = false
+			if msg.action.reloadConfig {
+				m.reloadConfig()
+			}
+			m.settleAction(msg.action, nil)
+			m.status = "Cancelled"
+			return m, nil
+		}
 		m.handleActionResult(msg)
 		return m, nil
 	case wbSessionsLoadedMsg:
@@ -1085,6 +1124,11 @@ func (m *wbModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.busy = false
 		m.cancel = nil
 		m.sessions.loading = false
+		if m.cancelling {
+			m.cancelling = false
+			m.status = "Cancelled"
+			return m, nil
+		}
 		m.sessions.items = msg.items
 		m.sessions.err = ""
 		if msg.err != nil {
@@ -1101,31 +1145,43 @@ func (m *wbModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.busy = false
 		m.cancel = nil
 		m.models.loading = false
-		if msg.err != nil {
-			m.models.err = msg.err.Error()
-			if len(m.models.catalog) > 0 {
-				provider, model := "", ""
-				if m.cfg != nil {
-					provider, model = m.cfg.Provider, m.cfg.Model
-				}
-				picker := newPiModelPicker(m.models.catalog, provider, model)
-				picker.width, picker.height = m.width, m.height
-				m.models.picker = &picker
-			}
+		if m.cancelling {
+			m.cancelling = false
+			m.status = "Cancelled"
 			return m, nil
 		}
-		m.models.err = ""
-		if len(msg.catalog) > 0 {
-			m.models.catalog = msg.catalog
+		provider, model := "", ""
+		if m.cfg != nil {
+			provider, model = m.cfg.Provider, m.cfg.Model
 		}
-		picker := newPiModelPicker(m.models.catalog, m.cfg.Provider, m.cfg.Model)
+		if msg.err != nil {
+			m.models.err = msg.err.Error()
+			if len(m.models.catalog) == 0 {
+				return m, nil
+			}
+		} else {
+			m.models.err = ""
+			if len(msg.catalog) > 0 {
+				m.models.catalog = msg.catalog
+			}
+		}
+		picker := newPiModelPicker(m.models.catalog, provider, model)
 		picker.width, picker.height = m.width, m.height
 		m.models.picker = &picker
 		m.models.sub = 3
 		return m, nil
 	case tea.PasteMsg:
+		if m.busy {
+			return m, nil
+		}
 		return m.handlePaste(msg)
 	case tea.KeyPressMsg:
+		if m.busy {
+			if msg.String() == "esc" || msg.String() == "ctrl+c" {
+				m.cancelAction()
+			}
+			return m, nil
+		}
 		return m.handleKey(msg)
 	}
 	return m, nil
@@ -1148,13 +1204,7 @@ func (m *wbModel) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 	case wbPageConfigSet:
-		var cmd tea.Cmd
-		if m.configSet.focus == 0 {
-			m.configSet.key, cmd = m.configSet.key.Update(msg)
-		} else {
-			m.configSet.value, cmd = m.configSet.value.Update(msg)
-		}
-		return m, cmd
+		return m, m.configSet.updateInput(msg)
 	case wbPageSave:
 		if m.save != nil && !m.save.confirm {
 			var cmd tea.Cmd
@@ -1162,10 +1212,8 @@ func (m *wbModel) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 			return m, cmd
 		}
 	case wbPageModels:
-		if m.models.sub == 2 && len(m.filteredModels()) >= 0 {
-			var cmd tea.Cmd
-			m.models.filter, cmd = m.models.filter.Update(msg)
-			return m, cmd
+		if m.models.sub == 2 {
+			return m, m.updateModelFilter(msg)
 		}
 	}
 	return m, nil
@@ -1174,6 +1222,9 @@ func (m *wbModel) handlePaste(msg tea.PasteMsg) (tea.Model, tea.Cmd) {
 func (m *wbModel) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if key == "ctrl+k" {
+		if m.page == wbPageSearch {
+			return m, nil
+		}
 		if m.page == wbPageOp && m.form != nil {
 			m.form.stopEdit()
 		}
@@ -1229,11 +1280,17 @@ func (m *wbModel) back() (tea.Model, tea.Cmd) {
 	case wbPageSessions, wbPageProviders, wbPageReports, wbPageConfigSet:
 		m.page = wbPageHome
 	case wbPageModels:
-		if m.models.sub != 0 {
-			m.models.sub--
-			return m, nil
+		switch m.models.sub {
+		case 0:
+			m.page = wbPageProviders
+		case 2:
+			m.models.sub = 1
+		case 5:
+			m.models.sub = 4
+		default:
+			m.models.sub = 0
+			m.models.picker = nil
 		}
-		m.page = wbPageProviders
 	case wbPageOutput:
 		m.page = m.output.returnPage
 	case wbPageSave:
@@ -1481,7 +1538,7 @@ func (m *wbModel) handleConfirmKey(key string) (tea.Model, tea.Cmd) {
 		m.confirm = nil
 		m.page = returnPage
 		if action.yesFlag {
-			action.args = append(action.args, "--yes")
+			action.args = insertFlagBeforeSeparator(action.args, "--yes")
 		}
 		return m, m.startAction(action)
 	case "n", "N", "esc":
@@ -1663,19 +1720,8 @@ func (m *wbModel) handleModelsKey(key string, msg tea.KeyPressMsg) (tea.Model, t
 			m.models.sub = 4
 			return m, nil
 		}
-		var cmd tea.Cmd
-		m.models.filter, cmd = m.models.filter.Update(msg)
-		if m.models.modelCursor >= len(m.filteredModels()) {
-			m.models.modelCursor = max(0, len(m.filteredModels())-1)
-		}
-		return m, cmd
+		return m, m.updateModelFilter(msg)
 	case 3:
-		if m.models.loading {
-			if key == "esc" {
-				m.cancelAction()
-			}
-			return m, nil
-		}
 		if m.models.picker == nil {
 			switch key {
 			case "esc":
@@ -1736,6 +1782,10 @@ func (m *wbModel) handleModelsKey(key string, msg tea.KeyPressMsg) (tea.Model, t
 			if len(levels) == 0 {
 				return m, nil
 			}
+			if err := m.piCatalogConflict(m.models.choice.provider); err != nil {
+				m.status = err.Error()
+				return m, nil
+			}
 			level := levels[m.models.effortCursor]
 			args := []string{"config", "model-effort", m.models.choice.provider, m.models.choice.model, level}
 			m.models.sub = 4
@@ -1763,6 +1813,13 @@ func (m *wbModel) piThinking(provider, model string) []string {
 func (m *wbModel) runModelAction(action string) (tea.Model, tea.Cmd) {
 	provider := m.models.choice.provider
 	model := m.models.choice.model
+	switch action {
+	case "Use in Review", "Use in Scan", "Fill connection test", "Test this model", "Set as default", "Save reasoning effort...", "Clear saved reasoning effort":
+		if err := m.piCatalogConflict(provider); err != nil {
+			m.status = err.Error()
+			return m, nil
+		}
+	}
 	switch action {
 	case "Use in Review":
 		return m.openOperationWith("review", map[string]string{"provider": provider, "model": model}, nil)
@@ -1800,6 +1857,31 @@ func (m *wbModel) runModelAction(action string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// piCatalogConflict reports a custom provider that would shadow a Pi catalog
+// selection. Endpoint resolution gives such an entry precedence, so acting on
+// the Pi choice would silently use the custom endpoint instead.
+func (m *wbModel) piCatalogConflict(provider string) error {
+	if !m.models.choice.pi {
+		return nil
+	}
+	path := m.configPath
+	if path == "" {
+		p, err := defaultConfigPath()
+		if err != nil {
+			return err
+		}
+		path = p
+	}
+	cfg, err := loadOrCreateConfig(path)
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	if _, exists := cfg.CustomProviders[provider]; exists {
+		return fmt.Errorf("provider %q is already configured as a custom provider; rename or remove that entry before selecting it from Pi", provider)
+	}
+	return nil
+}
+
 func (m *wbModel) saveDefaultModel(provider, model string) error {
 	path := m.configPath
 	if path == "" {
@@ -1813,16 +1895,16 @@ func (m *wbModel) saveDefaultModel(provider, model string) error {
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
-	if _, preset := llm.LookupProvider(provider); preset {
-		if _, configured := cfg.Providers[provider]; !configured {
-			return fmt.Errorf("provider %q has no saved configuration; run Configure provider first", provider)
-		}
-	}
-	if isPiProviderSelection(cfg, provider) {
+	if m.models.choice.pi {
 		if err := applyPiModelSelection(cfg, path, provider, model); err != nil {
 			return err
 		}
 	} else {
+		if _, preset := llm.LookupProvider(provider); preset {
+			if _, configured := cfg.Providers[provider]; !configured {
+				return fmt.Errorf("provider %q has no saved configuration; run Configure provider first", provider)
+			}
+		}
 		if err := setConfigValue(cfg, "provider", provider); err != nil {
 			return err
 		}
@@ -1891,23 +1973,7 @@ func (m *wbModel) handleConfigSetKey(key string, msg tea.KeyPressMsg) (tea.Model
 		}
 		return m, nil
 	}
-	var cmd tea.Cmd
-	if m.configSet.focus == 0 {
-		previousSecret := m.configSet.secret
-		m.configSet.key, cmd = m.configSet.key.Update(msg)
-		m.configSet.secret = !configKeyIsPlain(m.configSet.key.Value())
-		if m.configSet.secret {
-			m.configSet.value.EchoMode = textinput.EchoPassword
-		} else {
-			m.configSet.value.EchoMode = textinput.EchoNormal
-		}
-		if previousSecret != m.configSet.secret {
-			m.configSet.value.SetValue("")
-		}
-	} else {
-		m.configSet.value, cmd = m.configSet.value.Update(msg)
-	}
-	return m, cmd
+	return m, m.configSet.updateInput(msg)
 }
 
 // --- Sessions behaviour ---
@@ -1935,32 +2001,62 @@ func (m *wbModel) loadSessions() tea.Cmd {
 		cmd := exec.CommandContext(ctx, exe, args...)
 		cmd.Dir = cwd
 		cmd.Env = os.Environ()
-		var stdout, stderr wbLimitedBuffer
-		cmd.Stdout = &stdout
-		cmd.Stderr = &stderr
-		err := cmd.Run()
+		stdout, err := cmd.StdoutPipe()
 		if err != nil {
+			return wbSessionsLoadedMsg{seq: seq, err: fmt.Errorf("read sessions: %w", err)}
+		}
+		var stderr wbLimitedBuffer
+		cmd.Stderr = &stderr
+		if err := cmd.Start(); err != nil {
+			_ = stdout.Close()
+			return wbSessionsLoadedMsg{seq: seq, err: err}
+		}
+		items, decodeErr := decodeSessionList(stdout)
+		if decodeErr != nil {
+			_, _ = io.Copy(io.Discard, stdout)
+		}
+		waitErr := cmd.Wait()
+		if waitErr != nil {
 			message := strings.TrimSpace(stderr.String())
 			if message == "" {
-				message = err.Error()
+				message = waitErr.Error()
 			}
 			return wbSessionsLoadedMsg{seq: seq, err: errors.New(message)}
 		}
-		var items []session.Summary
-		if err := json.Unmarshal(stdout.buf.Bytes(), &items); err != nil {
-			return wbSessionsLoadedMsg{seq: seq, err: fmt.Errorf("decode sessions: %w", err)}
+		if decodeErr != nil {
+			return wbSessionsLoadedMsg{seq: seq, err: fmt.Errorf("decode sessions: %w", decodeErr)}
 		}
 		return wbSessionsLoadedMsg{seq: seq, items: items}
 	}
 }
 
-func (m *wbModel) handleSessionsKey(key string, msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	if m.busy {
-		if key == "esc" {
-			m.cancelAction()
-		}
-		return m, nil
+// decodeSessionList streams the JSON array `ocr session list --json` emits. It
+// avoids the preview buffer, whose 2 MiB cap would corrupt a large list.
+func decodeSessionList(r io.Reader) ([]session.Summary, error) {
+	decoder := json.NewDecoder(r)
+	var items []session.Summary
+	if err := decoder.Decode(&items); err != nil {
+		return nil, err
 	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		if err == nil {
+			return nil, errors.New("trailing data after the session list")
+		}
+		return nil, err
+	}
+	return items, nil
+}
+
+// insertFlagBeforeSeparator places flag before the "--" that starts positional
+// arguments, so it is parsed as a flag rather than a second positional.
+func insertFlagBeforeSeparator(args []string, flag string) []string {
+	if index := slices.Index(args, "--"); index >= 0 {
+		return slices.Insert(args, index, flag)
+	}
+	return append(args, flag)
+}
+
+func (m *wbModel) handleSessionsKey(key string, msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if key == "esc" {
 		if m.sessions.focus > 0 {
 			m.sessions.focus = 0
@@ -2083,6 +2179,7 @@ func (m *wbModel) resumeSession() (tea.Model, tea.Cmd) {
 	updated, cmd := m.openOperationWith(path, flags, nil)
 	model := updated.(*wbModel)
 	if model.form != nil && path == "review" {
+		model.form.target = wbTargetWorkspace
 		switch {
 		case summary.DiffCommit != "":
 			model.form.target = wbTargetCommit
@@ -2134,7 +2231,24 @@ func createWorkbenchSpool(path string) (*os.File, error) {
 	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 }
 
+// actionOwnedPaths lists the temporary paths the workbench created for an
+// action. A user-chosen report path is never owned.
+func actionOwnedPaths(action wbAction) []string {
+	var paths []string
+	if action.stdoutPath != "" {
+		paths = append(paths, action.stdoutPath)
+	}
+	if action.tempReport && action.reportPath != "" {
+		paths = append(paths, action.reportPath)
+	}
+	return paths
+}
+
 func (m *wbModel) startAction(action wbAction) tea.Cmd {
+	if m.busy {
+		m.status = "Wait for the running command to finish"
+		return nil
+	}
 	m.seq++
 	seq := m.seq
 	m.busy = true
@@ -2142,11 +2256,8 @@ func (m *wbModel) startAction(action wbAction) tea.Cmd {
 	if action.returnPage == 0 && m.page != wbPageHome {
 		action.returnPage = m.page
 	}
-	if action.reportPath != "" {
-		m.pending[action.reportPath] = true
-	}
-	if action.stdoutPath != "" {
-		m.pending[action.stdoutPath] = true
+	for _, path := range actionOwnedPaths(action) {
+		m.pending[path] = true
 	}
 	exe, cwd := m.exe, m.cwd
 	switch action.mode {
@@ -2163,6 +2274,10 @@ func (m *wbModel) startAction(action wbAction) tea.Cmd {
 		if action.stdoutPath != "" {
 			f, err := createWorkbenchSpool(action.stdoutPath)
 			if err != nil {
+				for _, path := range actionOwnedPaths(action) {
+					delete(m.pending, path)
+				}
+				_ = os.Remove(filepath.Dir(action.stdoutPath))
 				m.busy = false
 				m.status = err.Error()
 				return nil
@@ -2232,15 +2347,15 @@ func (m *wbModel) finishAction(action wbAction) []wbArtifact {
 	var artifacts []wbArtifact
 	if action.report {
 		if action.reportPath != "" {
-			if publishedArtifact(action.reportPath, action.prior) {
-				artifacts = append(artifacts, wbArtifact{path: action.reportPath, format: action.format, label: action.label, runErr: nil})
+			if info := publishedArtifact(action.reportPath, action.prior); info != nil {
+				artifacts = append(artifacts, wbArtifact{path: action.reportPath, format: action.format, label: action.label, info: info})
 			} else if action.tempReport {
 				cleanupTempReport(action.reportPath)
 			}
 		}
 		if action.stdoutPath != "" {
 			if info, err := os.Stat(action.stdoutPath); err == nil && info.Size() > 0 {
-				artifacts = append(artifacts, wbArtifact{path: action.stdoutPath, format: action.format, label: action.label, raw: true})
+				artifacts = append(artifacts, wbArtifact{path: action.stdoutPath, format: action.format, label: action.label, raw: true, info: info})
 			} else {
 				_ = os.Remove(action.stdoutPath)
 				_ = os.Remove(filepath.Dir(action.stdoutPath))
@@ -2252,7 +2367,7 @@ func (m *wbModel) finishAction(action wbAction) []wbArtifact {
 			if action.label == "Help" {
 				format = "text"
 			}
-			artifacts = append(artifacts, wbArtifact{path: action.stdoutPath, format: format, label: action.label, raw: true})
+			artifacts = append(artifacts, wbArtifact{path: action.stdoutPath, format: format, label: action.label, raw: true, info: info})
 		} else {
 			_ = os.Remove(action.stdoutPath)
 			_ = os.Remove(filepath.Dir(action.stdoutPath))
@@ -2262,29 +2377,59 @@ func (m *wbModel) finishAction(action wbAction) []wbArtifact {
 }
 
 func (m *wbModel) cancelAction() {
-	if m.cancel != nil {
-		m.cancel()
-		m.cancel = nil
+	if !m.busy || m.cancelling || m.cancel == nil {
+		return
 	}
-	m.busy = false
-	m.sessions.loading = false
-	m.models.loading = false
-	m.seq++
-	m.status = "Cancelled"
+	m.cancel()
+	m.cancel = nil
+	m.cancelling = true
+	m.status = "Cancelling..."
+}
+
+// settleAction forgets the paths an action owned once its writer has closed.
+// Paths no published artifact references are discarded; user-chosen files are
+// never in that set.
+func (m *wbModel) settleAction(action wbAction, artifacts []wbArtifact) {
+	published := make(map[string]bool, len(artifacts))
+	for _, artifact := range artifacts {
+		published[artifact.path] = true
+	}
+	for _, path := range actionOwnedPaths(action) {
+		delete(m.pending, path)
+		if published[path] {
+			continue
+		}
+		_ = os.Remove(path)
+		_ = os.Remove(filepath.Dir(path))
+	}
+}
+
+// truncationNotices names each stream the workbench had to clip.
+func (msg wbActionResultMsg) truncationNotices() []string {
+	var notices []string
+	if msg.stdoutTruncated {
+		notices = append(notices, "Standard output was truncated.")
+	}
+	if msg.stderrTruncated {
+		notices = append(notices, "Standard error was truncated.")
+	}
+	return notices
 }
 
 func (m *wbModel) handleActionResult(msg wbActionResultMsg) {
 	if msg.action.reloadConfig {
 		m.reloadConfig()
 	}
-	delete(m.pending, msg.action.reportPath)
-	delete(m.pending, msg.action.stdoutPath)
+	m.settleAction(msg.action, msg.artifacts)
 	if len(msg.artifacts) > 0 {
 		for i := range msg.artifacts {
 			msg.artifacts[i].runErr = msg.err
 		}
 		m.artifacts = append(msg.artifacts, m.artifacts...)
 		m.openArtifact(&m.artifacts[0], msg.action.returnPage)
+		if m.output != nil && m.output.artifact == &m.artifacts[0] {
+			m.output.notices = msg.truncationNotices()
+		}
 		if msg.err != nil {
 			m.status = "Command failed — report available"
 		}
@@ -2302,6 +2447,12 @@ func (m *wbModel) handleActionResult(msg wbActionResultMsg) {
 			content += "\n"
 		}
 		content += msg.err.Error()
+	}
+	for _, notice := range msg.truncationNotices() {
+		if content != "" && !strings.HasSuffix(content, "\n") {
+			content += "\n"
+		}
+		content += notice
 	}
 	if strings.TrimSpace(content) != "" && (msg.action.showOutput || msg.err != nil || msg.stderr != "") {
 		m.openOutput(msg.action.label, content, "", msg.action)
@@ -2345,9 +2496,8 @@ func (m *wbModel) openArtifact(artifact *wbArtifact, returnPage wbPage) {
 
 func (m *wbModel) cleanupPending() {
 	for path := range m.pending {
-		if _, err := os.Stat(path); os.IsNotExist(err) {
-			_ = os.Remove(filepath.Dir(path))
-		}
+		_ = os.Remove(path)
+		_ = os.Remove(filepath.Dir(path))
 	}
 	m.pending = map[string]bool{}
 }
@@ -2386,6 +2536,12 @@ func (m *wbModel) handleOutputKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "o":
 		if m.output.artifact != nil && m.output.artifact.isHTML() {
+			file, err := m.output.artifact.open()
+			if err != nil {
+				m.status = err.Error()
+				return m, nil
+			}
+			_ = file.Close()
 			if err := openReportInBrowser(m.output.artifact.path); err != nil {
 				m.status = err.Error()
 			} else {
@@ -2409,7 +2565,7 @@ func (m *wbModel) handleSaveKey(key string, msg tea.KeyPressMsg) (tea.Model, tea
 				m.save.err = "destination changed; review and confirm again"
 				return m, nil
 			}
-			if err := saveWorkbenchArtifact(m.save.artifact.path, m.save.input.Value()); err != nil {
+			if err := saveWorkbenchArtifact(m.save.artifact, m.save.input.Value()); err != nil {
 				m.save.err = err.Error()
 				m.save.confirm = false
 				return m, nil
@@ -2444,7 +2600,7 @@ func (m *wbModel) handleSaveKey(key string, msg tea.KeyPressMsg) (tea.Model, tea
 			m.save.err = ""
 			return m, nil
 		}
-		if err := saveWorkbenchArtifact(m.save.artifact.path, dst); err != nil {
+		if err := saveWorkbenchArtifact(m.save.artifact, dst); err != nil {
 			m.save.err = err.Error()
 			return m, nil
 		}
@@ -2490,7 +2646,11 @@ func (m *wbModel) View() tea.View {
 		s.WriteString("\n" + tuiDimStyle.Render("  "+m.status) + "\n")
 	}
 	if m.busy {
-		s.WriteString(tuiDimStyle.Render("  Running... Esc cancels a read-only action") + "\n")
+		hint := "Running... Esc cancels"
+		if m.cancelling {
+			hint = "Cancelling..."
+		}
+		s.WriteString(tuiDimStyle.Render("  "+hint) + "\n")
 	}
 	v := tea.NewView(s.String())
 	v.AltScreen = true
@@ -2520,7 +2680,7 @@ func (m *wbModel) formLine(row wbRow) string {
 	case wbRowPos:
 		spec := m.form.pos[row.posIdx].spec
 		input := m.form.pos[row.posIdx].input
-		if m.form.editing && m.form.editRow == m.form.cursor {
+		if m.form.isEditing(&m.form.pos[row.posIdx].input) {
 			value = input.View()
 		} else if input.Value() != "" {
 			value = input.Value()
@@ -2531,7 +2691,7 @@ func (m *wbModel) formLine(row wbRow) string {
 		value = m.form.items[row.posIdx][row.itemIdx]
 	case wbRowAddPath:
 		input := m.form.pos[row.posIdx].input
-		if m.form.editing && m.form.editRow == m.form.cursor {
+		if m.form.isEditing(&m.form.pos[row.posIdx].input) {
 			value = input.View()
 		} else {
 			value = tuiDimStyle.Render("Enter to add")
@@ -2539,18 +2699,20 @@ func (m *wbModel) formLine(row wbRow) string {
 	case wbRowTarget:
 		value = wbTargetLabels[m.form.target]
 	case wbRowCommit:
-		value = m.form.inputValue(&m.form.commit, m.form.editing && m.form.editRow == m.form.cursor, "commit hash or tag")
+		value = m.form.inputValue(&m.form.commit, m.form.isEditing(&m.form.commit), "commit hash or tag")
 	case wbRowFrom:
-		value = m.form.inputValue(&m.form.from, m.form.editing && m.form.editRow == m.form.cursor, "start ref")
+		value = m.form.inputValue(&m.form.from, m.form.isEditing(&m.form.from), "start ref")
 	case wbRowTo:
-		value = m.form.inputValue(&m.form.to, m.form.editing && m.form.editRow == m.form.cursor, "blank = HEAD")
+		value = m.form.inputValue(&m.form.to, m.form.isEditing(&m.form.to), "blank = HEAD")
 	case wbRowOutputMode:
 		value = wbOutputModeLabels[m.form.outMode]
 	case wbRowOutputFile:
-		value = m.form.inputValue(&m.form.outFile, m.form.editing && m.form.editRow == m.form.cursor, "report path")
+		value = m.form.inputValue(&m.form.outFile, m.form.isEditing(&m.form.outFile), "report path")
 	case wbRowFlag:
 		control := &m.form.flags[row.flagIdx]
-		if control.set {
+		if m.form.isEditing(&control.input) {
+			value = control.input.View()
+		} else if control.set {
 			if control.value == "" {
 				value = tuiDimStyle.Render("(empty)")
 			} else {
@@ -2710,6 +2872,14 @@ func (m *wbModel) viewProviders() string {
 	return b.String()
 }
 
+// embeddedPickerView renders the picker within the workbench's remaining height;
+// overhead is the number of surrounding header and footer lines.
+func (m *wbModel) embeddedPickerView(overhead int) string {
+	picker := *m.models.picker
+	picker.height = max(6, m.height-overhead)
+	return picker.View().Content
+}
+
 func (m *wbModel) viewModels() string {
 	var b strings.Builder
 	b.WriteString("\n" + tuiTitleStyle.Render("  Choose a model") + "\n")
@@ -2772,7 +2942,7 @@ func (m *wbModel) viewModels() string {
 			b.WriteString("\n" + tuiHelpStyle.Render("  Enter Retry  Esc Back") + "\n")
 			return b.String()
 		} else if m.models.picker != nil {
-			b.WriteString(m.models.picker.View().Content)
+			b.WriteString(m.embeddedPickerView(6))
 		}
 	case 4:
 		b.WriteString("  Provider: " + m.models.choice.provider + "\n")
@@ -2783,8 +2953,8 @@ func (m *wbModel) viewModels() string {
 			b.WriteString(tuiDimStyle.Render("  Saved effort: provider default") + "\n")
 		}
 		if m.models.choice.pi {
-			if len(m.models.choice.thinking) > 0 {
-				b.WriteString("  Thinking levels: " + strings.Join(m.models.choice.thinking, ", ") + "\n")
+			if levels := llm.SupportedModelEfforts(m.models.choice.thinking); len(levels) > 0 {
+				b.WriteString("  Thinking levels: " + strings.Join(levels, ", ") + "\n")
 			} else if m.models.choice.piCatalogOK {
 				b.WriteString(tuiDimStyle.Render("  Thinking levels: none declared") + "\n")
 			} else {
@@ -2843,6 +3013,9 @@ func (m *wbModel) viewOutput() string {
 	}
 	if m.output.truncated {
 		b.WriteString(tuiDimStyle.Render("  Preview truncated — Save as saves the full file.") + "\n")
+	}
+	for _, notice := range m.output.notices {
+		b.WriteString(tuiDimStyle.Render("  "+notice) + "\n")
 	}
 	b.WriteString("\n")
 	lines := strings.Split(m.output.content, "\n")

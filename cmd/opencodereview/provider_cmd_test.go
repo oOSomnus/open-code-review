@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/alibaba/open-code-review/internal/llm"
@@ -123,6 +124,72 @@ func TestSaveConfigEnforcesModeOnExistingFile(t *testing.T) {
 	}
 	if perm := info.Mode().Perm(); perm != 0o600 {
 		t.Errorf("perm after saveConfig = %o, want 600 (existing 0644 must be tightened)", perm)
+	}
+}
+
+func TestSaveConfigReplacesWithoutTouchingPriorInode(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("hard links report different metadata on Windows")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(path, []byte(`{"provider":"old"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	priorPath := filepath.Join(dir, "prior.json")
+	if err := os.Link(path, priorPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveConfig(path, &Config{Provider: "anthropic", Model: "claude-opus-4-6"}); err != nil {
+		t.Fatalf("saveConfig: %v", err)
+	}
+	prior, err := os.ReadFile(priorPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(prior) != `{"provider":"old"}` {
+		t.Errorf("prior inode changed: %s", prior)
+	}
+	loaded, err := loadOrCreateConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if loaded.Provider != "anthropic" {
+		t.Errorf("provider = %q", loaded.Provider)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := info.Mode().Perm(); perm != 0o600 {
+		t.Errorf("perm = %o, want 600", perm)
+	}
+}
+
+func TestSaveConfigLeavesTargetOnPublishFailure(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "config.json")
+	if err := os.Mkdir(target, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sentinel := filepath.Join(target, "sentinel")
+	if err := os.WriteFile(sentinel, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := saveConfig(target, &Config{Provider: "anthropic"}); err == nil {
+		t.Fatal("save succeeded over a nonempty directory")
+	}
+	if data, err := os.ReadFile(sentinel); err != nil || string(data) != "keep" {
+		t.Errorf("target directory changed: %q/%v", data, err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".config.json.tmp-") {
+			t.Errorf("temporary config file left behind: %s", entry.Name())
+		}
 	}
 }
 

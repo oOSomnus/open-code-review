@@ -24,6 +24,16 @@ func testWorkbench(t *testing.T) *wbModel {
 	return newWorkbench(context.Background(), "/usr/bin/ocr", t.TempDir())
 }
 
+// settleTestAction completes an in-flight operation without running its
+// command, mirroring the state cleared when the result message arrives.
+func settleTestAction(m *wbModel) {
+	m.busy = false
+	m.cancelling = false
+	m.cancel = nil
+	m.sessions.loading = false
+	m.models.loading = false
+}
+
 func wbSend(t *testing.T, m *wbModel, msg tea.Msg) (*wbModel, tea.Cmd) {
 	t.Helper()
 	updated, cmd := m.Update(msg)
@@ -253,7 +263,7 @@ func TestWorkbenchFormKeys(t *testing.T) {
 	if cmd == nil || !m.busy {
 		t.Errorf("help action = %v busy=%v", cmd, m.busy)
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	m, _ = wbSend(t, m, wbEsc())
 	if m.page != wbPageHome {
 		t.Errorf("Esc page = %v", m.page)
@@ -330,9 +340,10 @@ func TestWorkbenchCaptureAction(t *testing.T) {
 		t.Error("terminal action produced no command")
 	}
 	m.cancelAction()
-	if m.busy {
-		t.Error("cancel left busy set")
+	if !m.busy {
+		t.Error("a terminal action cannot be cancelled from the model")
 	}
+	settleTestAction(m)
 	if m.startAction(wbAction{label: "Local", mode: wbLocal}) != nil {
 		t.Error("local action returned a command")
 	}
@@ -351,6 +362,7 @@ func TestWorkbenchHelpAndVersion(t *testing.T) {
 	if !strings.Contains(msg.output, "review --help") {
 		t.Errorf("help output = %q", msg.output)
 	}
+	settleTestAction(m)
 	op, ok := wbOperationByPath(m.ops, "help")
 	if !ok {
 		t.Fatal("help operation missing")
@@ -751,6 +763,27 @@ printf '<html>export</html>' > "$out"
 		t.Errorf("resume flag = %q", m.form.flagValue("resume"))
 	}
 
+	// A workspace session must clear a commit target left by an earlier draft.
+	m.sessions.items = []session.Summary{{SessionID: "s2"}}
+	m.sessions.cursor = 0
+	m.page = wbPageSessions
+	updated, _ = m.openOperationWith("review", map[string]string{"commit": "deadbeef"}, nil)
+	m = updated.(*wbModel)
+	updated, _ = m.resumeSession()
+	m = updated.(*wbModel)
+	if m.form.target != wbTargetWorkspace {
+		t.Errorf("workspace resume target = %v", m.form.target)
+	}
+	action, err := m.form.action()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, arg := range action.args {
+		if strings.HasPrefix(arg, "--commit") || strings.HasPrefix(arg, "--from") {
+			t.Errorf("workspace resume kept %q in %v", arg, action.args)
+		}
+	}
+
 	m.page = wbPageSessions
 	m.sessions.focus = 1
 	m.sessions.focusInputs(m.sessions.inputs())
@@ -856,7 +889,7 @@ func TestWorkbenchModelsJourney(t *testing.T) {
 	if cmd == nil {
 		t.Error("test model produced no command")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 
 	updated, _ = m.runModelAction("Save reasoning effort...")
 	m = updated.(*wbModel)
@@ -867,7 +900,7 @@ func TestWorkbenchModelsJourney(t *testing.T) {
 	if cmd == nil {
 		t.Error("effort save produced no command")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 
 	updated, _ = m.runModelAction("Set as default")
 	m = updated.(*wbModel)
@@ -940,7 +973,7 @@ func TestWorkbenchPiModelJourney(t *testing.T) {
 	if cmd == nil {
 		t.Error("status produced no command")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 
 	updated, _ = m.runModelAction("Sign in")
 	m = updated.(*wbModel)
@@ -1079,13 +1112,13 @@ func TestWorkbenchSessionsLoadingAndPending(t *testing.T) {
 	if !m.busy {
 		t.Error("Enter in the repo field did not reload")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	m.sessions.focus = 0
 	m, _ = wbSend(t, m, wbCtrl('r'))
 	if !m.busy {
 		t.Error("Ctrl+R did not reload")
 	}
-	m.cancelAction()
+	settleTestAction(m)
 }
 
 func TestWorkbenchReportsList(t *testing.T) {
@@ -1124,14 +1157,17 @@ func TestWorkbenchHomeAndNavigation(t *testing.T) {
 	if m.page != wbPageSessions || cmd == nil {
 		t.Errorf("sessions entry page=%v cmd=%v", m.page, cmd)
 	}
-	m.cancelAction()
+	settleTestAction(m)
 	for i := range wbHomeItems {
+		if m.busy {
+			settleTestAction(m)
+		}
 		m.page = wbPageHome
 		m.homeCursor = i
 		m, _ = wbSend(t, m, wbEnter())
 	}
-	if m.cancel != nil {
-		m.cancelAction()
+	if m.busy {
+		settleTestAction(m)
 	}
 	m.page = wbPageHome
 	m, cmd = wbSend(t, m, wbRune('q'))
@@ -1179,5 +1215,5 @@ func TestWorkbenchConfirmations(t *testing.T) {
 	if cmd == nil || !m.busy {
 		t.Errorf("confirm y cmd=%v busy=%v", cmd, m.busy)
 	}
-	m.cancelAction()
+	settleTestAction(m)
 }

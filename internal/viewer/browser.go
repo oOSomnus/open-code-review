@@ -238,13 +238,23 @@ func OpenLocalReport(path string) error {
 // localFileURL builds an absolute file: URL from a local path. url.URL applies
 // the escaping the opener needs for spaces, '#' and '%'.
 func localFileURL(abs string) (string, error) {
-	slash := filepath.ToSlash(filepath.Clean(abs))
+	return fileURLForOS(filepath.ToSlash(filepath.Clean(abs)), runtime.GOOS, abs)
+}
+
+// fileURLForOS builds the file URL for a slash-normalized path. goos is a
+// parameter so the Windows extended-length rules are testable everywhere.
+func fileURLForOS(slash, goos, original string) (string, error) {
 	u := &url.URL{Scheme: "file"}
-	if runtime.GOOS == "windows" {
+	if goos == "windows" {
+		var err error
+		slash, err = stripExtendedWindowsPath(slash, original)
+		if err != nil {
+			return "", err
+		}
 		if strings.HasPrefix(slash, "//") {
 			host, rest, _ := strings.Cut(strings.TrimPrefix(slash, "//"), "/")
 			if host == "" {
-				return "", fmt.Errorf("invalid UNC path %q", abs)
+				return "", fmt.Errorf("invalid UNC path %q", original)
 			}
 			u.Host = host
 			u.Path = "/" + rest
@@ -256,6 +266,27 @@ func localFileURL(abs string) (string, error) {
 	}
 	u.Path = slash
 	return u.String(), nil
+}
+
+// stripExtendedWindowsPath removes the \\?\ prefix filepath.Abs can keep on
+// Windows. Extended device paths without a drive letter or UNC host are not
+// file URLs.
+func stripExtendedWindowsPath(slash, original string) (string, error) {
+	const prefix = "//?/"
+	if !strings.HasPrefix(slash, prefix) {
+		return slash, nil
+	}
+	rest := slash[len(prefix):]
+	if len(rest) >= 3 && rest[1] == ':' && rest[2] == '/' {
+		return rest, nil
+	}
+	if len(rest) > 4 && strings.EqualFold(rest[:4], "UNC/") {
+		remainder := rest[4:]
+		if host, _, ok := strings.Cut(remainder, "/"); ok && host != "" {
+			return "//" + remainder, nil
+		}
+	}
+	return "", fmt.Errorf("invalid extended-length path %q", original)
 }
 
 // openBrowser resolves the candidate list for this host and runs it.
