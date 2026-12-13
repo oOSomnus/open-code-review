@@ -8,6 +8,8 @@ sidebar:
 你复制并配置即可——一条 GitHub Actions，一条 GitLab CI。两者都是
 [CLI 参考](../cli-reference/#json)中记录的核心命令的薄包装。
 
+> 远程安装命令与发布包来自上游 Alibaba 项目。使用本 fork 时，请从源码构建 `ocr`，并将 `dist/opencodereview` 放入 `PATH`；本仓库中的插件与技能文件可直接使用。
+
 ## CI/CD 集成如何工作
 
 本页每条配方都遵循同一模式——下面的 GitHub Actions 与 GitLab CI 章节只是它的

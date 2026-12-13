@@ -53,9 +53,9 @@ const {
   main,
 } = require(path.join(__dirname, "check-plugin-contract.js"));
 
-const RAW = "https://raw.githubusercontent.com/alibaba/open-code-review/main/";
-const BLOB = "https://github.com/alibaba/open-code-review/blob/main/";
-const TREE = "https://github.com/alibaba/open-code-review/tree/main/";
+const RAW = "https://raw.githubusercontent.com/oOSomnus/open-code-review/main/";
+const BLOB = "https://github.com/oOSomnus/open-code-review/blob/main/";
+const TREE = "https://github.com/oOSomnus/open-code-review/tree/main/";
 
 // --- link extraction -------------------------------------------------------
 
@@ -139,7 +139,7 @@ function testBackticksAndQuotesTerminatePath() {
 
 function testSchemelessUrlStillMatches() {
   assert.deepStrictEqual(
-    extractRepoLinks(`bare github.com/alibaba/open-code-review/blob/main/Makefile here`).map(
+    extractRepoLinks(`bare github.com/oOSomnus/open-code-review/blob/main/Makefile here`).map(
       (l) => l.repoPath
     ),
     ["Makefile"]
@@ -150,6 +150,7 @@ function testOtherReposIgnored() {
   const md = [
     "https://raw.githubusercontent.com/other/project/main/nope.md",
     "https://github.com/anthropics/claude-code/blob/main/nope.md",
+    "https://github.com/alibaba/open-code-review/blob/main/nope.md",
   ].join("\n");
   assert.deepStrictEqual(extractRepoLinks(md), []);
 }
@@ -157,10 +158,10 @@ function testOtherReposIgnored() {
 function testNonPathUrlsIgnored() {
   // Issue, PR, release and bare-repo URLs carry no in-repo path to verify.
   const md = [
-    "https://github.com/alibaba/open-code-review/issues/1100",
-    "https://github.com/alibaba/open-code-review/pull/424",
-    "https://github.com/alibaba/open-code-review/releases/download/v1.0.0/x",
-    "https://github.com/alibaba/open-code-review",
+    "https://github.com/oOSomnus/open-code-review/issues/1100",
+    "https://github.com/oOSomnus/open-code-review/pull/424",
+    "https://github.com/oOSomnus/open-code-review/releases/download/v1.0.0/x",
+    "https://github.com/oOSomnus/open-code-review",
   ].join("\n");
   assert.deepStrictEqual(extractRepoLinks(md), []);
 }

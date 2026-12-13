@@ -2,6 +2,8 @@
 
 This demo shows how to integrate OpenCodeReview into a [Gerrit](https://www.gerritcodereview.com) code-review flow to automatically review changes and post the findings as inline comments on the patchset, plus a summary message.
 
+> The install step below uses the upstream Alibaba release. To run this fork instead, build `dist/opencodereview` from a trusted checkout and expose it as `ocr`; the review command and output are unchanged.
+
 Like the GitHub Actions, GitLab CI, and GitFlic examples, the posting glue lives in the CI layer rather than in the `ocr` binary. Here it is a small, dependency-free Python script — [`post_review.py`](post_review.py) — that reads `ocr review --format json` and posts it as **one batched ReviewInput** to Gerrit's set-review endpoint, so a review lands atomically: inline comments grouped per file plus a summary message, in a single request.
 
 ## How It Works

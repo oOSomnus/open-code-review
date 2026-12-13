@@ -6,7 +6,7 @@ sidebar:
 
 자주 만나는 오류와 뜻밖의 동작, "원래 이런 건가?" 싶은 질문을 모았습니다. 찾는
 문제가 여기 없다면 실행한 절차와 전체 출력을 담아
-[GitHub 이슈](https://github.com/alibaba/open-code-review/issues)를 열어 주세요.
+[GitHub 이슈](https://github.com/oOSomnus/open-code-review/issues)를 열어 주세요.
 
 ## 설정과 시작 {#configuration-startup}
 
@@ -372,21 +372,22 @@ JSONL과 규칙 파일은 로컬에만 있습니다.
    섞이지 않게 하세요.
 
 "가리기 규칙" 기능은 로드맵에 있습니다.
-[이슈 트래커](https://github.com/alibaba/open-code-review/issues)에서 진행 상황을
+[이슈 트래커](https://github.com/oOSomnus/open-code-review/issues)에서 진행 상황을
 지켜보세요.
 
 ## 기타 {#misc}
 
 ### 변경 로그는 어디에 있나요? {#where-s-the-changelog}
 
-[GitHub Releases](https://github.com/alibaba/open-code-review/releases)에
-있습니다. 릴리스마다 Conventional Commits에서 생성한 노트가 붙습니다.
+이 포크에서 관리하는 변경 로그는 게시하지 않습니다. 체크아웃에서 `git log`를
+실행해 보세요. [업스트림 Releases](https://github.com/alibaba/open-code-review/releases)에는
+Alibaba 프로젝트의 노트가 있습니다.
 
 ### Git이 아닌 버전 관리 시스템도 지원하나요? {#does-ocr-support-non-git-vcs}
 
 지원하지 않습니다. diff 프로바이더가 `git`을 직접 실행합니다. SVN이나 Mercurial
 등을 쓰려면 프로바이더를 새로 만들어야 합니다. Hg 지원 이슈는
-[여기](https://github.com/alibaba/open-code-review/issues)에 열려 있습니다.
+[여기](https://github.com/oOSomnus/open-code-review/issues)에 열려 있습니다.
 
 ### 바이너리 이름은 `opencodereview`인데 CLI는 왜 `ocr`인가요? {#why-is-the-binary-called-opencodereview-but-the-cli-is-ocr}
 
@@ -394,17 +395,20 @@ JSONL과 규칙 파일은 로컬에만 있습니다.
 래퍼는 쓰기 편하도록 `ocr`이라는 이름으로 설치합니다. 소스에서 빌드하면
 `dist/opencodereview`(Windows에서는 `dist/opencodereview.exe`)가 나옵니다. `$PATH`에 `ocr`로 복사해 두세요.
 
+### 이 포크를 설치하거나 업데이트하려면 어떻게 하나요? {#how-do-i-install-or-update-this-fork}
+
+`oOSomnus/open-code-review` 클론에서 빌드하세요. `make build`를 실행한 뒤 `dist/opencodereview`를 `PATH`의 `ocr`로 설치합니다. 업데이트하려면 포크의 `main`으로 돌아가 `git pull --ff-only`를 실행하고, 다시 빌드한 뒤 바이너리를 교체하세요. `ocr --version`으로 어느 빌드가 실행되는지 확인할 수 있습니다. npm 패키지, Homebrew 포뮬러, 설치 스크립트, GitHub 릴리스는 업스트림 Alibaba 산출물이며 이 포크를 설치하지 않습니다. 전체 절차는 [설치](../installation/)에 있습니다.
+
 ### 어떻게 제거하나요? {#how-do-i-uninstall}
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review        # NPM install
-sudo rm /usr/local/bin/ocr                              # binary install
+rm "$HOME/.local/bin/ocr"                               # fork source build
+npm uninstall -g @alibaba-group/open-code-review        # upstream npm install
+sudo rm /usr/local/bin/ocr                              # upstream binary install
 rm -rf ~/.opencodereview                                # all state
 ```
 
-OCR은 `~/.opencodereview` 바깥에 아무것도 쓰지 않습니다(NPM으로 내려받는
-바이너리는 예외). 그러니 이 디렉터리를 지우면 기록과 설정, 사용자별 규칙이 모두
-사라집니다.
+직접 추가한 바이너리와 상태만 제거하세요. OCR은 설정, 세션, 사용자별 규칙을 `~/.opencodereview` 아래에 기록합니다. 이 디렉터리를 지우면 그것들이 모두 사라집니다.
 
 ## 함께 보기 {#see-also}
 

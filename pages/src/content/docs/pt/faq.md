@@ -6,7 +6,7 @@ sidebar:
 
 Erros comuns, surpresas e perguntas do tipo "era para fazer isso mesmo?".
 Se o seu problema não estiver aqui, abra uma
-[issue no GitHub](https://github.com/alibaba/open-code-review/issues) com
+[issue no GitHub](https://github.com/oOSomnus/open-code-review/issues) com
 os passos que você executou e a saída completa.
 
 ## Configuração e inicialização {#configuration-startup}
@@ -397,20 +397,21 @@ Não há suporte embutido. O fluxo recomendado:
    segredos fora dos diffs.
 
 Um recurso de "regra de ocultação" está no roadmap; acompanhe
-[o issue tracker](https://github.com/alibaba/open-code-review/issues).
+[o issue tracker](https://github.com/oOSomnus/open-code-review/issues).
 
 ## Diversos {#misc}
 
 ### Onde fica o changelog? {#where-s-the-changelog}
 
-[GitHub Releases](https://github.com/alibaba/open-code-review/releases):
-cada release tem notas geradas a partir dos Conventional Commits.
+Nenhum changelog é publicado neste fork. Execute `git log` no seu checkout; os
+[releases upstream](https://github.com/alibaba/open-code-review/releases)
+trazem as notas do projeto Alibaba.
 
 ### O OCR suporta outros VCS além do Git? {#does-ocr-support-non-git-vcs}
 
 Não. Os providers de diff chamam o `git`. SVN / Mercurial / etc. precisariam
 de novos providers; há uma issue aberta para suporte ao Hg
-[aqui](https://github.com/alibaba/open-code-review/issues).
+[aqui](https://github.com/oOSomnus/open-code-review/issues).
 
 ### Por que o binário se chama `opencodereview`, mas a CLI é `ocr`? {#why-is-the-binary-called-opencodereview-but-the-cli-is-ocr}
 
@@ -420,17 +421,20 @@ praticidade. Se você compila a partir do código-fonte, obtém `dist/opencodere
 (`dist/opencodereview.exe` no Windows);
 copie-o como `ocr` para um diretório do seu `$PATH`.
 
+### Como instalo ou atualizo este fork? {#how-do-i-install-or-update-this-fork}
+
+Compile a partir de um clone de `oOSomnus/open-code-review`: execute `make build` e instale `dist/opencodereview` como `ocr` no seu `PATH`. Para atualizar, volte ao `main` do fork, execute `git pull --ff-only`, recompile e substitua o binário. O `ocr --version` confirma qual build está em execução. O pacote npm, a fórmula Homebrew, os scripts de instalação e os releases do GitHub são artefatos upstream do Alibaba; eles não instalam este fork. As etapas completas estão em [Instalação](../installation/).
+
 ### Como desinstalo? {#how-do-i-uninstall}
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review        # NPM install
-sudo rm /usr/local/bin/ocr                              # binary install
+rm "$HOME/.local/bin/ocr"                               # fork source build
+npm uninstall -g @alibaba-group/open-code-review        # upstream npm install
+sudo rm /usr/local/bin/ocr                              # upstream binary install
 rm -rf ~/.opencodereview                                # all state
 ```
 
-O OCR não grava nada fora de `~/.opencodereview` (além do binário
-baixado pelo NPM), então remover esse diretório apaga o histórico, a configuração
-e as regras por usuário.
+Remova apenas o binário e o estado que você adicionou. O OCR grava a configuração, as sessões e as regras por usuário em `~/.opencodereview`; apagar esse diretório elimina tudo.
 
 ## Veja também {#see-also}
 

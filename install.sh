@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 alibaba/open-code-review Contributors
 
-# Install the ocr (Open Code Review) CLI from GitHub releases.
+# Install the upstream Alibaba build of the ocr (Open Code Review) CLI from GitHub releases.
+# This is not the source installer for the oOSomnus/open-code-review fork.
 #   curl -fsSL https://open-codereview.ai/install.sh | sh
 # Prefer to inspect first:
 #   curl -fsSL https://open-codereview.ai/install.sh -o install.sh

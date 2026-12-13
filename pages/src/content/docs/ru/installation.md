@@ -4,164 +4,61 @@ sidebar:
   order: 4
 ---
 
-Установить CLI `ocr` можно пятью способами.
+Этот форк собирается из исходников. Пакет npm, формула Homebrew, установочные скрипты, релизы GitHub и опубликованные расширения редакторов принадлежат upstream-проекту Alibaba; в них нет кода этого форка. Раздел [Upstream-дистрибуция](#upstream-distribution-alibaba) ниже описывает их для тех, кому нужна именно та сборка.
 
-## npm (рекомендуется)
+## Сборка из исходников (форк) {#build-from-source-fork}
 
-#### Установка
+### Предварительные требования {#prerequisites}
 
-```bash
-npm install -g @alibaba-group/open-code-review
-```
+- Доступ к `oOSomnus/open-code-review` — клон, из которого можно делать pull.
+- [Go ≥ 1.26.10](https://go.dev/dl/)
+- [Git 2.41+](https://git-scm.com/)
+- [Make](https://www.gnu.org/software/make/) в Unix. В Windows собирайте напрямую через `go`.
 
-Закрепить конкретную версию:
+Node.js и npm не нужны для сборки CLI. Они нужны только дополнительному бэкенду моделей Pi или сайту документации.
 
-```bash
-npm install -g @alibaba-group/open-code-review@<version>
-```
-
-#### Обновление
-
-При установке через npm `ocr` обновляется автоматически. Статический бинарник
-в этом механизме не участвует. При каждом запуске обёртка проверяет реестр npm
-в фоне и устанавливает найденное обновление, не прерывая текущее ревью.
-Интервал между проверками составляет 18 минут. Изменить его можно через
-`OCR_UPDATE_INTERVAL` (в минутах).
-
-Чтобы отключить автообновления, задайте `OCR_NO_UPDATE` любым непустым значением:
+### Сборка {#build}
 
 ```bash
-export OCR_NO_UPDATE=1
+git clone https://github.com/oOSomnus/open-code-review.git
+cd open-code-review
+make build
 ```
 
-#### Удаление
+`make build` создаёт `dist/opencodereview` (`dist/opencodereview.exe` в Windows).
+
+### Установка {#install}
+
+Положите собранный бинарный файл в `PATH` под именем `ocr`:
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review
+mkdir -p "$HOME/.local/bin"
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-## Homebrew (macOS / Linux)
-
-```bash
-brew install open-code-review
-```
-
-Формула собирает `ocr` из исходников и устанавливает бинарник.
-
-Для обновления:
-
-```bash
-brew upgrade open-code-review
-```
-
-## Скрипт установки (curl | sh)
-
-Установщик загружает бинарник из GitHub Release и проверяет его контрольную
-сумму. Он удобен для базовых образов CI и систем без графического интерфейса:
-
-```bash
-curl -fsSL https://open-codereview.ai/install.sh | sh
-```
-
-Скрипт учитывает три переменные окружения:
-
-| Переменная | По умолчанию | Назначение |
-|---|---|---|
-| `OCR_INSTALL_DIR` | `/usr/local/bin` | Куда положить бинарник `ocr`. |
-| `OCR_VERSION` | последний релиз | Закрепить конкретный тег релиза (например `v1.2.3`). |
-| `OCR_GITHUB_MIRROR` | не задана | Скачивать бинарник релиза и его контрольную сумму через зеркало GitHub (например `gh-proxy.com`). |
-
-Скрипт поддерживает `darwin` и `linux` на `amd64` / `arm64`.
-
-#### Использование зеркала GitHub
-
-В некоторых регионах доступ к GitHub может быть медленным. Задайте `OCR_GITHUB_MIRROR` как домен зеркала, чтобы загружать бинарник релиза и его контрольную сумму через него:
-
-```bash
-export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
-```
-
-Значение должно быть «голым» доменом — без схемы `https://` и без завершающего слэша (`gh-proxy.com`, а не `https://gh-proxy.com/`). Оно используется как зеркало с *префиксом пути*: бинарник загружается с
-`https://<зеркало>/github.com/alibaba/open-code-review/releases/download/<версия>/…`.
-Зеркала с подменой домена (например, переписывающие `github.com` на `hub.example.org`) не подходят под эту форму — используйте зеркало с префиксом пути.
-
-Зеркало покрывает и бинарник релиза, и его контрольную сумму `sha256sum.txt`. Разрешение версии (когда `OCR_VERSION` не задана) по-прежнему обращается к GitHub API напрямую, а не к зеркалу. Чтобы полностью пропустить разрешение версии, закрепите версию:
-
-```bash
-export OCR_VERSION='v1.2.3'
-```
-
-> **Примечание по безопасности:** Зеркало — это сторонний сервис, поэтому при заданной `OCR_GITHUB_MIRROR` и бинарник, и его `sha256sum.txt` загружаются с зеркала. Это значит, что вредоносное зеркало может отдать подменённый бинарник вместе с подходящей контрольной суммой; в режиме зеркала гарантия целостности не действует. Если зеркало не заслуживает доверия, сверьте загруженный файл с оригинальным `sha256sum.txt` на [странице релизов](https://github.com/alibaba/open-code-review/releases).
-
-В Windows с PowerShell 5.1 или новее запустите PowerShell-установщик:
+Если `~/.local/bin` ещё не в `PATH`, добавьте его в профиль оболочки. В Windows:
 
 ```powershell
-irm https://open-codereview.ai/install.ps1 | iex
+go build -o ocr.exe ./cmd/opencodereview
 ```
 
-Установщик учитывает те же переменные `OCR_INSTALL_DIR`, `OCR_VERSION` и
-`OCR_GITHUB_MIRROR` (через `$env:OCR_INSTALL_DIR` /
-`$env:OCR_VERSION` / `$env:OCR_GITHUB_MIRROR`). По умолчанию файлы
-устанавливаются в `%LOCALAPPDATA%\Programs\ocr`.
+Затем переместите `ocr.exe` в каталог, который есть в `PATH`.
 
-## Бинарник из GitHub Release
+### Обновление {#update}
 
-Если Node.js не нужен, скачайте статический бинарник напрямую со
-[страницы релизов](https://github.com/alibaba/open-code-review/releases):
+Вернитесь на `main` форка, обновите его, пересоберите и замените бинарный файл:
 
 ```bash
-# macOS (Apple Silicon)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# macOS (Intel)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux x86_64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux ARM64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Windows (AMD64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-amd64.exe
-
-# Windows (ARM64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-arm64.exe
+git switch main
+git fetch origin
+git pull --ff-only
+make build
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-К каждому релизу прилагается файл `sha256sum.txt` с контрольными суммами.
-С его помощью можно проверить целостность загруженных файлов:
+Если `git pull --ff-only` завершается ошибкой, локальная ветка `main` разошлась с удалённой. Изучите её и устраните состояние ветки перед пересборкой; не сбрасывайте работу, которую вы не проверили.
 
-```bash
-curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
-shasum -a 256 -c sha256sum.txt --ignore-missing
-```
-
-## Сборка из исходников
-
-Сборка из исходников понадобится, если вы разрабатываете OCR или для вашей
-платформы нет готового бинарного файла.
-
-#### Предварительные требования
-
-- [Go ≥ 1.26.10](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
-
-#### Сборка
-
-```bash
-git clone https://github.com/alibaba/open-code-review.git
-cd open-code-review
-make build              # пишет dist/opencodereview (dist/opencodereview.exe в Windows)
-sudo cp dist/opencodereview /usr/local/bin/ocr
-```
-
-#### Сборка под другую платформу
+### Сборка для другой платформы {#build-for-another-platform}
 
 ```bash
 make build-linux-amd64
@@ -170,38 +67,121 @@ make build-darwin-amd64
 make build-darwin-arm64
 make build-windows-amd64   # Windows (x86_64)
 make build-windows-arm64   # Windows (ARM64)
-make build-all          # все шесть сразу
-make sha256sum          # также создать sha256sum.txt
+make build-all             # all six at once
+make sha256sum             # also produce sha256sum.txt
 ```
 
-`make dist` выполняет `clean → build-all → sha256sum` и сохраняет файл `VERSION`
-в каталоге с бинарными файлами. Таким же способом собираются официальные релизы.
+`make dist` выполняет `clean → build-all → sha256sum` и записывает файл `VERSION` рядом с бинарными файлами.
 
-#### Запуск тестов
+### Запуск тестов {#run-tests}
 
 ```bash
-make test               # LC_ALL=C go test -v -race -count=1 ./...
+make test               # LC_ALL=C go test -v -race -count=1
 ```
 
-## Проверка установки
+## Upstream-дистрибуция (Alibaba) {#upstream-distribution-alibaba}
 
-Независимо от способа получения бинарника:
+Ничто в этом разделе не устанавливает данный форк. Эти каналы скачивают или собирают upstream-проект Alibaba, поэтому вместо поведения этого репозитория действуют его версия, значения по умолчанию, порядок обновления и подписи.
+
+### NPM {#npm}
 
 ```bash
-ocr version             # версия + git commit + дата сборки
-ocr --help              # справка верхнего уровня
-ocr review --help       # полный список флагов команды review
+npm install -g @alibaba-group/open-code-review
 ```
 
-Если видите ошибку «command not found», убедитесь, что каталог установки
-есть в `$PATH`:
+Обёртка в фоне проверяет реестр npm и по умолчанию обновляет себя, выдерживая 18-минутную паузу между проверками. Настройте её через `OCR_UPDATE_INTERVAL` (в минутах) или отключите:
 
 ```bash
-which ocr
-echo $PATH
+export OCR_NO_UPDATE=1
 ```
 
-## Включение автодополнения оболочки (опционально)
+Чтобы удалить upstream-пакет:
+
+```bash
+npm uninstall -g @alibaba-group/open-code-review
+```
+
+### Homebrew (macOS / Linux) {#homebrew-macos-linux}
+
+```bash
+brew install open-code-review
+brew upgrade open-code-review
+```
+
+### Скрипт установки (curl | sh) {#install-script-curl-sh}
+
+```bash
+curl -fsSL https://open-codereview.ai/install.sh | sh
+```
+
+Скрипт оборачивает загрузку бинарного файла из upstream-релиза GitHub и проверяет контрольную сумму. Он учитывает три переменные окружения:
+
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `OCR_INSTALL_DIR` | `/usr/local/bin` | Куда положить бинарный файл. |
+| `OCR_VERSION` | последний upstream-релиз | Закрепить тег upstream-релиза (например, `v1.2.3`). |
+| `OCR_GITHUB_MIRROR` | *(не задана)* | Скачивать бинарный файл и контрольную сумму через домен зеркала GitHub (например, `gh-proxy.com`). |
+
+Этот upstream-скрипт поддерживает `darwin` и `linux` на `amd64` / `arm64`. В Windows используйте upstream-установщик PowerShell:
+
+```powershell
+irm https://open-codereview.ai/install.ps1 | iex
+```
+
+Он учитывает те же переменные через `$env:OCR_INSTALL_DIR`, `$env:OCR_VERSION` и `$env:OCR_GITHUB_MIRROR`. По умолчанию он устанавливает в `%LOCALAPPDATA%\Programs\ocr`.
+
+#### Использование зеркала GitHub {#using-a-github-mirror}
+
+Домен зеркала позволяет upstream-установщику загрузить бинарный файл релиза и контрольную сумму там, где GitHub работает медленно:
+
+```bash
+export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
+```
+
+Значение — это голое доменное имя: без схемы `https://` и без завершающего слэша. Зеркало работает как префикс пути, поэтому бинарный файл загружается с `https://<mirror>/github.com/alibaba/open-code-review/releases/download/<version>/…`; зеркала с подменой домена не подходят. Определение версии по-прежнему обращается к API GitHub напрямую; задайте `OCR_VERSION`, чтобы пропустить его.
+
+> **Замечание о безопасности:** зеркало — сторонний сервис. В режиме зеркала и бинарный файл, и его `sha256sum.txt` приходят из этого сервиса, поэтому вредоносное зеркало может отдать подменённый бинарный файл с соответствующей контрольной суммой. Сверяйтесь с upstream-файлом `sha256sum.txt` на [странице релизов](https://github.com/alibaba/open-code-review/releases), если зеркалу нельзя доверять.
+
+### Бинарный файл из GitHub Release {#github-release-binary}
+
+Upstream-проект публикует статические бинарные файлы для macOS, Linux и Windows:
+
+```bash
+# macOS (Apple Silicon)
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+
+# Linux x86_64
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+```
+
+Каждый релиз также публикует `sha256sum.txt`:
+
+```bash
+curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
+shasum -a 256 -c sha256sum.txt --ignore-missing
+```
+
+Для файлов Windows замените URL на `opencodereview-windows-amd64.exe` или `opencodereview-windows-arm64.exe`.
+
+## Проверка установки {#verifying-the-install}
+
+```bash
+ocr --version                         # version, commit, platform, build date
+ocr version                           # also prints the upstream repository URL
+which ocr                             # the binary your shell resolves
+```
+
+`ocr version` печатает `https://github.com/alibaba/open-code-review` как запись о происхождении проекта. Это не доказывает, какой бинарный файл установлен; для этого используйте дату сборки и коммит из `ocr --version`.
+
+Если появляется «command not found», проверьте, что каталог установки есть в `PATH`:
+
+```bash
+echo "$PATH"
+```
+
+## Включение автодополнения оболочки (необязательно) {#enable-shell-completion-optional}
 
 `ocr` поддерживает автодополнение по Tab для bash, zsh, fish и PowerShell.
 
@@ -213,26 +193,28 @@ source <(ocr completion bash)
 ocr completion zsh > "${fpath[1]}/_ocr"
 ```
 
-Подробности по fish, PowerShell и постоянной настройке см. в
-[CLI Reference](./cli-reference.md#ocr-completion).
+Инструкции для fish, PowerShell и постоянной настройки см. в [справочнике CLI](../cli-reference/#ocr-completion).
 
+## Где OCR хранит состояние {#where-ocr-stores-state}
 
-## Где OCR хранит состояние
+CLI использует `~/.opencodereview`, если `OCR_HOME` не задан или пуст. Чтобы использовать другой каталог, задайте `OCR_HOME` как абсолютный путь перед запуском OCR. В macOS или Linux:
 
-Если переменная `OCR_HOME` не задана или пуста, CLI использует `~/.opencodereview`. Чтобы выбрать другой каталог, задайте абсолютный путь в `OCR_HOME` перед запуском OCR. Например, в macOS или Linux выполните `export OCR_HOME=/data/ocr`. В таблице `<storage>` обозначает выбранный каталог CLI. Расположение файлов проверки обновлений npm и правил проекта не меняется.
+```bash
+export OCR_HOME=/data/ocr
+```
 
-Существующие данные не переносятся автоматически. Чтобы их сохранить, скопируйте конфигурацию и сессии в новый каталог перед переключением.
+Существующие данные не переносятся автоматически. Скопируйте конфигурацию и сессии перед переключением.
 
-| Путь | Содержимое |
+| Путь | Что содержит |
 |---|---|
-| `<storage>/config.json` | LLM-эндпоинт, язык и настройки телеметрии (управляются через `ocr config set`). |
+| `<storage>/config.json` | Эндпоинт LLM, язык, настройки телеметрии (управляются через `ocr config set`). |
 | `<storage>/rule.json` | Необязательные глобальные правила ревью. |
-| `<storage>/sessions/<encoded-repo-path>/<session-id>.jsonl` | Журнал каждой сессии ревью в формате JSONL, используется `ocr viewer`. |
-| `~/.opencodereview/{last-update-check,update.lock,update-available}` | Состояние фоновой проверки обновлений npm-обёртки. Обёртка опрашивает наличие нового релиза (по умолчанию примерно раз в 18 мин) и печатает подсказку об обновлении. Отключить: `OCR_NO_UPDATE=1`; интервал: `OCR_UPDATE_INTERVAL` (минуты). Статический бинарник эти файлы не пишет. |
-| `<repo>/.opencodereview/rule.json` | Необязательный файл с правилами ревью для конкретного проекта. Его можно хранить в репозитории. |
+| `<storage>/sessions/<encoded-repo-path>/<session-id>.jsonl` | Потоковый журнал JSONL каждой сессии ревью, используемый `ocr viewer`. |
+| `~/.opencodereview/{last-update-check,update.lock,update-available}` | Состояние проверки обновлений, которое пишет upstream-обёртка npm. Статический бинарный файл его не пишет. |
+| `<repo>/.opencodereview/rule.json` | Необязательные правила ревью для проекта — их безопасно коммитить. |
 
-## См. также
+## См. также {#see-also}
 
-- [Быстрый старт](../quickstart/): настройка LLM и первое ревью.
-- [Конфигурация](../configuration/): все переменные окружения и ключи конфигурации, которые учитывает OCR.
-- [Участие в разработке](../contributing/): сборка из исходников, тесты и доработка OCR.
+- [Быстрый старт](../quickstart/) — настройте модель и запустите первое ревью.
+- [Конфигурация](../configuration/) — все переменные окружения и ключи конфигурации, которые учитывает OCR.
+- [Участие в разработке](../contributing/) — сборка, тесты и отправка изменений в этот форк.

@@ -7,6 +7,8 @@ sidebar:
 安装打包的命令，使 OCR 在 [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
 内端到端运行——评审 diff、分类发现，并自动应用值得采纳的修复。
 
+> 远程安装命令与发布包来自上游 Alibaba 项目。使用本 fork 时，请从源码构建 `ocr`，并将 `dist/opencodereview` 放入 `PATH`；本仓库中的插件与技能文件可直接使用。
+
 ## 仓库里有什么
 
 仓库在

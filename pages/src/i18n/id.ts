@@ -23,7 +23,7 @@ export const id: TranslationKeys = {
 
   // Hero
   'hero.title': 'Peninjauan Kode dengan AI\nTeruji pada Jutaan Tugas di Dunia Nyata',
-  'hero.description': 'Open Code Review menghadirkan agen peninjau kode Alibaba yang telah teruji ke dalam alur kerja Anda. Hubungkan LLM apa pun, jaga privasi data sepenuhnya, dan dapatkan komentar tinjauan yang benar-benar diterapkan oleh pengembang.',
+  'hero.description': 'Fork pribadi Open Code Review. Bangun dari sumber, hubungkan model yang didukung, dan tinjau perubahan Git atau seluruh berkas. Paket npm, formula Homebrew, dan skrip instalasi milik proyek Alibaba upstream.',
   'hero.connectAgent': 'Tambahkan ke agen Anda',
   'hero.terminal': 'Terminal',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const id: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'Lainnya',
   'hero.allInstallOptions': 'Semua opsi instalasi',
+  'hero.buildFromSource': 'Bangun fork ini dari sumber',
+  'hero.upstreamInstallOptions': 'Opsi instalasi upstream',
+  'hero.upstreamInstallNote': 'Perintah ini memasang build Alibaba upstream, bukan fork ini.',
 
   // Error boundary
   'error.pageLoadFailed': 'Gagal memuat halaman ini.',
@@ -45,6 +48,7 @@ export const id: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': 'Metrik upstream: penggunaan di Alibaba, unduhan npm, dan hasil benchmark menggambarkan proyek upstream, bukan fork ini.',
   'highlights.stat1Label': 'PENGGUNA AKTIF INTERNAL',
   'highlights.stat1Caption': 'Teruji di lingkungan internal Alibaba Group',
   'highlights.stat2Value': '150K+',
@@ -89,7 +93,7 @@ export const id: TranslationKeys = {
   'benchmark.latest': 'Terbaru',
   'benchmark.bestScore': 'F1 tertinggi',
   'benchmark.title': 'Divalidasi Silang oleh Lebih dari 80 Engineer Senior',
-  'benchmark.subtitle': 'Benchmark peninjauan kode di dunia nyata yang mengambil sampel dari 50 repositori sumber terbuka populer, terdiri atas 200 pull request nyata, mencakup 10 bahasa pemrograman, beragam jenis masalah, dan berbagai ukuran perubahan kode.',
+  'benchmark.subtitle': 'Hasil AACR-Bench asli dari proyek upstream, mencakup 200 pull request nyata dalam 10 bahasa. Angka ini menggambarkan build upstream, bukan fork ini.',
   'benchmark.colRank': 'PERINGKAT (F1)',
   'benchmark.colModel': 'MODEL',
   'benchmark.colSource': 'SUMBER',
@@ -101,7 +105,7 @@ export const id: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'Hubungi kami',
+  'footer.contact': 'Pengelola fork',
   'footer.copyright': '© Hak cipta 2026. Seluruh hak dilindungi.',
 
   // Docs Page (keep existing)
@@ -299,6 +303,7 @@ export const id: TranslationKeys = {
 
   // Blog
   'blog.title': 'Blog',
+  'blog.upstreamNote': 'Artikel ini diterbitkan proyek Open Code Review upstream dan disimpan di sini sebagai arsip.',
   'blog.allTags': 'Semua',
   'blog.backToList': '← Kembali ke Blog',
   'blog.toc': 'DAFTAR ISI',

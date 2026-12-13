@@ -6,6 +6,8 @@ sidebar:
 
 Open Code Review（OCR）支持通过平台插件和通用 Agent Skills 实现编程 Agent 集成。
 
+> 远程安装命令与发布包来自上游 Alibaba 项目。使用本 fork 时，请从源码构建 `ocr`，并将 `dist/opencodereview` 放入 `PATH`；本仓库中的插件与技能文件可直接使用。
+
 ## 选择编程 Agent {#choose-your-agent}
 
 | 编程 Agent | 集成方式 | 安装说明 |

@@ -5,6 +5,8 @@ Forward session. OCR performs deterministic file selection and rule
 resolution; the QCA host model performs the review. No OCR LLM endpoint or API
 key is required.
 
+The template and prompt here belong to the `oOSomnus/open-code-review` fork and run the `ocr` binary you build from this checkout. They are not published to a marketplace.
+
 ## Assets
 
 - [`template.example.json`](template.example.json) is a Forward Template

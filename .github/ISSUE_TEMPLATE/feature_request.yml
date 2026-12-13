@@ -1,14 +1,11 @@
 name: Feature Request
 description: Suggest a new feature or enhancement for OpenCodeReview
 labels: ["enhancement"]
-type: Feature
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for suggesting a feature! Please describe your idea clearly so we can evaluate it.
-
-        For questions or open-ended discussions, please use [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions) instead.
+        Thank you for suggesting a feature! Describe your idea clearly. This repository is a personal fork; feature direction is set by its owner, and upstream discussions are not a channel for this fork.
 
   - type: textarea
     id: problem

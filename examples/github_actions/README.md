@@ -2,6 +2,8 @@
 
 This directory provides a ready-to-use GitHub Actions workflow demo that integrates OpenCodeReview into your repository to automatically review Pull Requests and post inline review comments. Copy it into `.github/workflows/` and configure the required secrets/vars.
 
+> **Using this fork:** the examples below call the upstream Alibaba Action (`uses: alibaba/open-code-review@...`), which installs the upstream CLI. This fork publishes neither an Action nor an npm package. To review with the fork, build `make build` from a trusted checkout, expose `dist/opencodereview` as `ocr`, and run `./dist/opencodereview review --preview` as a preflight. Reviewing is not the same as posting comments: the fork binary does not post to a pull request by itself.
+
 ## Quick Start: `ocr-review.yml`
 
 The simplest adoption path: this demo delegates every step — checkout, OCR install, review, comment posting, artifact upload — to the official reusable composite action at [`action.yml`](../../action.yml) via a single `uses: alibaba/open-code-review@main` step. It covers both automatic PR review (`pull_request_target: opened/synchronize/reopened`) and on-demand re-review via comments (`/open-code-review` or `@open-code-review`). No inline scripts to maintain — `@main` always runs the latest action; see [Reproducible pinning](#reproducible-pinning) when you need runs to be repeatable.

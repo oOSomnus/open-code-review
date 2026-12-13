@@ -9,12 +9,14 @@ Install the bundled command so OCR runs end-to-end inside
 the diff, classify findings, and automatically apply fixes for the
 ones worth adopting.
 
+> `/plugin marketplace add alibaba/open-code-review` installs the upstream plugin and pairs with the upstream CLI. For this fork, use the local files in `plugins/open-code-review/claude-code/` and an `ocr` built from this checkout.
+
 ## What ships in the repo
 
 The repo ships a Claude Code plugin under
-[`plugins/open-code-review/claude-code/`](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review/claude-code).
+[`plugins/open-code-review/claude-code/`](https://github.com/oOSomnus/open-code-review/tree/main/plugins/open-code-review/claude-code).
 The command prompt itself lives at
-[`plugins/open-code-review/claude-code/commands/review.md`](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/claude-code/commands/review.md)
+[`plugins/open-code-review/claude-code/commands/review.md`](https://github.com/oOSomnus/open-code-review/blob/main/plugins/open-code-review/claude-code/commands/review.md)
 and is the source of truth for the workflow described below.
 
 ## Install

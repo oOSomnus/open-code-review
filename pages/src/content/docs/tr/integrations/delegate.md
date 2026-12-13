@@ -6,6 +6,8 @@ sidebar:
 
 OCR deterministik mühendislik işlemlerini (dosya seçimi, kural çözümleme) yürütürken asıl kod incelemesini ana ajan kendi LLM yetenekleriyle yapar. OCR tarafında LLM uç noktası gerekmez.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## Görev devri modu ne zaman kullanılır? {#when-to-use-delegation-mode}
 
 Bu mod Claude Code, Codex, Cursor, Open Code, Qoder gibi, LLM aboneliğinin ana ajanla birlikte sunulduğu abonelik tabanlı yapay zekâ kodlama ajanları için tasarlanmıştır. OCR'ye ayrı model uç noktası yapılandırmak yerine inceleme için ana ajanın mevcut abonelik kotasını kullanırsınız.

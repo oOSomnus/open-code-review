@@ -39,12 +39,12 @@ describe.each([375, 1440])('Footer at %dpx', (width) => {
     const footer = within(screen.getByRole('contentinfo'));
     const contact = footer.getByRole('link', { name: translations['footer.contact'] });
     expect(contact).toBeVisible();
-    expect(contact).toHaveAttribute('href', 'https://github.com/lizhengfeng101');
+    expect(contact).toHaveAttribute('href', 'https://github.com/oOSomnus');
     expect(contact).toHaveAttribute('target', '_blank');
     expect(contact).toHaveAttribute('rel', 'noopener noreferrer');
     expect(within(contact).getByRole('presentation')).toHaveAttribute('src', githubIcon);
     expect(footer.getByRole('link', { name: translations['footer.brand'] }))
-      .toHaveAttribute('href', 'https://github.com/alibaba/open-code-review');
+      .toHaveAttribute('href', 'https://github.com/oOSomnus/open-code-review');
   });
 });
 
@@ -55,7 +55,7 @@ it('keeps the contact link keyboard accessible', async () => {
 
   await user.tab();
   await user.tab();
-  expect(screen.getByRole('link', { name: 'Contact us' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: en['footer.contact'] })).toHaveFocus();
   await user.tab();
   expect(screen.getByRole('button', { name: 'English' })).toHaveFocus();
 });
@@ -69,8 +69,8 @@ it('updates the contact label when switching languages', async () => {
   await user.click(screen.getByRole('button'));
   await user.click(screen.getByRole('button', { name: 'English' }));
 
-  expect(screen.getByRole('link', { name: 'Contact us' }))
-    .toHaveAttribute('href', 'https://github.com/lizhengfeng101');
+  expect(screen.getByRole('link', { name: en['footer.contact'] }))
+    .toHaveAttribute('href', 'https://github.com/oOSomnus');
 });
 
 it('selects and persists Indonesian from the footer', async () => {

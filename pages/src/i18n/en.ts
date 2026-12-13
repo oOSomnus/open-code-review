@@ -21,7 +21,7 @@ export const en = {
 
   // Hero
   'hero.title': 'AI Code Review\nValidated on Millions of Real-World Tasks',
-  'hero.description': 'Open Code Review brings Alibaba\'s battle-tested code review Agent into your workflow. Connect any LLM, keep data fully private, and get review comments developers actually adopt.',
+  'hero.description': 'A personal fork of Open Code Review. Build it from source, connect a supported model, and review Git changes or whole files. The npm package, Homebrew formula, and install scripts belong to the upstream Alibaba project.',
   'hero.connectAgent': 'Add to your agent',
   'hero.terminal': 'Terminal',
   'hero.installNpm': 'npm',
@@ -31,6 +31,9 @@ export const en = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'More',
   'hero.allInstallOptions': 'All install options',
+  'hero.buildFromSource': 'Build this fork from source',
+  'hero.upstreamInstallOptions': 'Upstream installation options',
+  'hero.upstreamInstallNote': 'These commands install the Alibaba upstream build, not this fork.',
 
   // Error boundary
   'error.pageLoadFailed': 'Failed to load this page.',
@@ -43,6 +46,7 @@ export const en = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': 'Upstream metrics: Alibaba usage, npm downloads, and benchmark results describe the upstream project, not this fork.',
   'highlights.stat1Label': 'INTERNAL ACTIVE USERS',
   'highlights.stat1Caption': 'Battle-tested inside Alibaba Group',
   'highlights.stat2Value': '150K+',
@@ -87,7 +91,7 @@ export const en = {
   'benchmark.latest': 'Latest',
   'benchmark.bestScore': 'Highest F1',
   'benchmark.title': 'Cross-Validated by 80+ Senior Engineers',
-  'benchmark.subtitle': 'A real-world CodeReview benchmark selecting from 50 popular open-source repositories, comprising 200 real PullRequests, covering 10 programming languages, diverse issue types, and varying changeset sizes.',
+  'benchmark.subtitle': 'Original AACR-Bench results from the upstream project, covering 200 real pull requests across 10 languages. These numbers describe the upstream build, not this fork.',
   'benchmark.colRank': 'RANK (F1)',
   'benchmark.colModel': 'MODEL',
   'benchmark.colSource': 'SOURCE',
@@ -99,7 +103,7 @@ export const en = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'Contact us',
+  'footer.contact': 'Fork maintainer',
   'footer.copyright': '© Copyright 2026. All rights reserved.',
 
   // Docs Page (keep existing)
@@ -297,6 +301,7 @@ export const en = {
 
   // Blog
   'blog.title': 'Blog',
+  'blog.upstreamNote': 'These articles were published by the upstream Open Code Review project and are kept here for history.',
   'blog.allTags': 'All',
   'blog.backToList': '← Back to Blog',
   'blog.toc': 'CONTENTS',

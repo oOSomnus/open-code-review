@@ -28,6 +28,8 @@ with npm.
 npm install -g @alibaba-group/open-code-review
 ```
 
+That command installs the upstream Alibaba package. To use this fork, build `dist/opencodereview` from a trusted checkout and make it available as `ocr` on the `PATH` the OpenCode process sees.
+
 Configure the provider and model for OCR-managed reviews, then test the
 connection.
 

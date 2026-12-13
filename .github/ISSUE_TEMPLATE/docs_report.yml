@@ -1,7 +1,6 @@
 name: Documentation Issue
 description: Report an issue with documentation or suggest improvements
 labels: ["documentation"]
-type: Docs
 body:
   - type: markdown
     attributes:
@@ -27,7 +26,7 @@ body:
     attributes:
       label: Document Location
       description: Which file or section is affected? Provide a URL or file path if possible.
-      placeholder: "e.g., README.md > Configuration Reference, or https://github.com/alibaba/open-code-review#review-rules"
+      placeholder: "e.g., README.md > Install, or pages/src/content/docs/en/installation.md"
     validations:
       required: true
 

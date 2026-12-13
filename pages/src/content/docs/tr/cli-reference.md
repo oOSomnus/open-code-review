@@ -72,8 +72,15 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 | `ocr config unset custom_providers.<name>` | —                                                    | Özel sağlayıcıyı siler; etkinse `provider`/`model` değerlerini temizler. |
 | `ocr config provider`                      | —                                                    | Etkileşimli sağlayıcı kurulumunu açar.                                   |
 | `ocr config model`                         | —                                                    | Etkileşimli model seçimini açar.                                         |
+| `ocr tui`                                  | —                                                    | Etkileşimli çalışma tezgâhını açar (terminalde `ocr` tek başına da açar). |
 | `ocr llm test`                             | —                                                    | Uç noktayı doğrulamak için küçük bir sohbet isteği gönderir.             |
 | `ocr llm providers`                        | —                                                    | Tüm yerleşik LLM sağlayıcılarını listeler.                               |
+| `ocr pi install`                           | —                                                    | Sabitlenmiş Pi SDK'yı yükler (Node.js ve npm gerekir).                   |
+| `ocr pi providers`                         | —                                                    | Yüklü Pi SDK'nın sunduğu tüm sağlayıcıları listeler.                     |
+| `ocr pi models <provider>`                 | —                                                    | Bir Pi sağlayıcısının sohbet modellerini listeler.                       |
+| `ocr pi login <provider>`                  | —                                                    | OAuth ile giriş yapar veya `--api-key` ile API anahtarı kaydeder.        |
+| `ocr pi logout <provider>`                 | —                                                    | Bir sağlayıcının kayıtlı kimlik bilgisini kaldırır.                      |
+| `ocr pi status <provider>`                 | —                                                    | Bir sağlayıcının kimlik bilgisinin hazır olup olmadığını bildirir.       |
 | `ocr session list`                         | `ocr sessions list`, `ocr session ls`                | Kaydedilmiş inceleme oturumlarını listeler.                              |
 | `ocr session show <id>`                    | `ocr sessions show <id>`                             | Oturumu ve dosya başına kontrol noktalarını gösterir.                    |
 | `ocr session comments <id>`                | `ocr sessions comments <id>`                         | Oturumdaki yorumları yazdırır.                                           |
@@ -491,8 +498,8 @@ Kuralları incelemek içindir; tek alt komutu vardır:
 ocr rules check [flags] <file-path>
 
 Flags:
-  --repo <path>    İncelenecek proje dizini (varsayılan: geçerli dizin).
-                   Bir Git çalışma ağacında kurallar çalışma ağacının kökünden yüklenir.
+  --repo <path>    Project directory to inspect (default: current directory).
+                   Inside a Git worktree, rules are loaded from the worktree root.
   --rule <path>    Path to a custom rule JSON file
 ```
 
@@ -604,6 +611,46 @@ Ardından etkileşimli `ocr config provider` veya etkileşimsiz `ocr config set 
 | Seçenek  | Varsayılan | Açıklama                                                                                         |
 | -------- | ---------- | ------------------------------------------------------------------------------------------------ |
 | `--json` | `false`    | Sağlayıcıların üst verilerini ve model listelerini tablo yerine bir JSON dizisi olarak gösterir. |
+
+## `ocr tui` {#ocr-tui}
+
+```text
+ocr tui
+```
+
+İnceleme, tarama, oturumlar, raporlar ve sağlayıcı kurulumu için tek ekranda etkileşimli bir çalışma tezgâhı açar. `ocr`, bağımsız değişken ve seçenek olmadan çalıştığında ve hem stdin hem stdout terminal olduğunda aynı çalışma tezgâhı açılır; yeniden yönlendirilen akışlar eski davranışı korur ve yardım yazdırır. `TERM=dumb` bunu kapatır.
+
+Ana ekranda yukarı ve aşağı oklar hareket eder, Enter açar, Ctrl+K işlemlerde arama yapar ve `q` çıkar. Girişler Review changes, Scan files, Sessions, Reports, Providers & models, Other tools ve Search operations'tır.
+
+Çalışma tezgâhı, açık alt komutlarla aynı OCR işlemlerini yürütür. Betikler `ocr review`, `ocr scan` ve diğer alt komutları çağırmaya devam etmelidir; `ocr` tek başına bir betik giriş noktası değildir. Açık `ocr tui`, stdin veya stdout yeniden yönlendirildiğinde `tui requires an interactive terminal` iletisiyle sıfırdan farklı çıkar.
+
+## `ocr pi` {#ocr-pi}
+
+Bir çalıştırmayı abonelik OAuth'u dahil [Pi](https://pi.dev) sağlayıcı kataloğu üzerinden yönlendirir. Pi isteğe bağlıdır ve OCR ile birlikte gelmez; sabitlenmiş SDK'yı Node.js >= 22.19.0 ve npm ile bir kez yükleyin:
+
+```bash
+ocr pi install
+```
+
+```text
+ocr pi install                  Install or repair the pinned Pi SDK
+ocr pi providers [--json]       Every provider the installed SDK exposes
+ocr pi models <provider>        Chat models for one provider
+ocr pi login <provider>         OAuth sign-in (or --api-key for a key)
+ocr pi logout <provider>        Remove one provider's credential
+ocr pi status <provider>        Credential readiness, as JSON
+```
+
+Sağlayıcıyı `pi:` önekiyle ve `ocr pi models` listesinden herhangi bir model kimliğiyle seçin:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+Aynı seçim tek çalıştırma için `--provider pi:<provider> --model <model>` ile de yapılabilir. Pi kendi kimlik bilgisi deposunu ve sağlayıcının ortam değişkenlerini okur; böylece aynı sağlayıcı API anahtarı veya abonelikle kimlik doğrulayabilir. `ocr pi logout` diğerlerine dokunmadan bir sağlayıcıyı kaldırır.
+
+`ocr pi install`, indirilen SDK'yı kullanmadan önce doğrular ve hasarlı bir yükleme dizinini sessizce değiştirmek yerine bildirir. İnceleme hataları düzeltmelerini sağlayan komuta işaret eder: `ocr pi install`, `ocr pi login` veya `ocr pi models`.
 
 ## `ocr viewer` {#ocr-viewer}
 

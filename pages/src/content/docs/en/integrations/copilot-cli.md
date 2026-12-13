@@ -12,12 +12,14 @@ worth adopting. The integration is a copy-and-go skill — it installs no
 hooks, adds no required instructions, and changes no repository
 behavior.
 
+> The marketplace install below uses the upstream Alibaba repository and CLI. For this fork, install from the local `plugins/open-code-review/` directory and expose an `ocr` built from this checkout on `PATH`.
+
 ## What ships in the repo
 
 The workflow lives in the agent-agnostic skill at
-[`skills/open-code-review/SKILL.md`](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md).
+[`skills/open-code-review/SKILL.md`](https://github.com/oOSomnus/open-code-review/blob/main/skills/open-code-review/SKILL.md).
 A Copilot CLI plugin manifest at
-[`plugins/open-code-review/plugin.json`](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/plugin.json)
+[`plugins/open-code-review/plugin.json`](https://github.com/oOSomnus/open-code-review/blob/main/plugins/open-code-review/plugin.json)
 (Agent Plugins 1.0) packages the bundled skills for `copilot plugin install`.
 Copilot CLI still reads skills from standard locations, so copying the skill
 directory also works.

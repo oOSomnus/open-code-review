@@ -2,6 +2,8 @@
 
 This directory contains examples for integrating OpenCodeReview (OCR) into various CI/CD pipelines.
 
+Most examples install the upstream Alibaba release (npm package, install script, or reusable Action) because those channels are already published. To review with this fork, build `ocr` from a trusted checkout (`make build`), make `dist/opencodereview` available as `ocr` in the pipeline, and keep the review command unchanged. This fork does not publish an Action or npm package.
+
 ## Contents
 
 - **[github_actions/](./github_actions/)** - GitHub Actions integration example

@@ -114,7 +114,8 @@ subscription OAuth, and ambient cloud credentials, so the same provider works
 with whichever authentication method you already use.
 
 Pi is not bundled. Install its pinned SDK once (Node.js >= 22.19.0 and npm
-required), then discover and authenticate providers:
+required), then discover and authenticate providers. Node.js also runs the
+installed bridge at review time; built-in providers do not need it.
 
 ```bash
 ocr pi install

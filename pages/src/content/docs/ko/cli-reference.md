@@ -74,8 +74,15 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 | `ocr config unset custom_providers.<name>` | —                                                    | 커스텀 프로바이더를 삭제합니다(활성 상태였다면 `provider`/`model`도 함께 지웁니다).   |
 | `ocr config provider`                      | —                                                    | 대화형 프로바이더 설정 TUI입니다.                                                     |
 | `ocr config model`                         | —                                                    | 대화형 모델 선택 TUI입니다.                                                           |
+| `ocr tui`                                  | —                                                    | 대화형 워크벤치를 엽니다(터미널에서 인자 없이 `ocr`를 실행해도 열립니다).             |
 | `ocr llm test`                             | —                                                    | 설정된 엔드포인트를 확인하려고 작은 채팅 요청을 보냅니다.                             |
 | `ocr llm providers`                        | —                                                    | 내장 LLM 프로바이더를 모두 나열합니다.                                                |
+| `ocr pi install`                           | —                                                    | 고정된 Pi SDK를 설치합니다(Node.js와 npm 필요).                                      |
+| `ocr pi providers`                         | —                                                    | 설치된 Pi SDK가 노출하는 모든 프로바이더를 나열합니다.                                |
+| `ocr pi models <provider>`                 | —                                                    | Pi 프로바이더 하나의 채팅 모델을 나열합니다.                                          |
+| `ocr pi login <provider>`                  | —                                                    | OAuth로 로그인하거나 `--api-key`로 API 키를 저장합니다.                               |
+| `ocr pi logout <provider>`                 | —                                                    | 프로바이더 하나의 저장된 자격 증명을 제거합니다.                                      |
+| `ocr pi status <provider>`                 | —                                                    | 프로바이더 자격 증명이 준비됐는지 보고합니다.                                         |
 | `ocr session list`                         | `ocr sessions list`, `ocr session ls`                | 저장된 리뷰 세션을 나열합니다.                                                        |
 | `ocr session show <id>`                    | `ocr sessions show <id>`                             | 세션 하나와 파일별 체크포인트를 살펴봅니다.                                           |
 | `ocr session comments <id>`                | `ocr sessions comments <id>`                         | 세션에 기록된 리뷰 코멘트를 출력합니다.                                               |
@@ -227,7 +234,7 @@ ocr session show <session-id>
 ocr session comments <session-id>
 ocr review --from main --to feature-branch --resume <session-id>
 ocr review --commit abc123 --resume <session-id>
-ocr review --resume <session-id>   # 워크스페이스(모드 플래그 없음)
+ocr review --resume <session-id>   # workspace (no mode flags)
 ```
 
 이어서 하기는 의도적으로 엄격합니다. 이어받은 실행이 원래 실행과 똑같은 대상을 리뷰할
@@ -301,8 +308,8 @@ ocr review --format json --audience agent
 stdout을 그대로 파서에 넘길 수 있습니다:
 
 ```bash
-ocr review --format json > result.json   # 진행 상황은 터미널에 계속 보입니다
-ocr review --format json | jq .summary   # stdout은 JSON 문서 하나입니다
+ocr review --format json > result.json   # progress still visible on the terminal
+ocr review --format json | jq .summary   # stdout is a single JSON document
 ```
 
 진행 상황을 아예 없애려면 `--audience agent`를, 셸에서 버리려면 `2>/dev/null`을
@@ -399,8 +406,8 @@ ocr s      [flags]   (alias)
 | `--resume <session-id>` | -    | -           | 이전 스캔을 재개합니다. `ocr session list`에서 세션 ID를 확인하고 기존 `--path` 범위를 그대로 사용합니다.                                                                                                                                                                                                                                                                                                                         |
 
 ```bash
-ocr scan --preview                              # 무엇을 스캔할지 확인
-ocr scan --path internal/agent                  # 디렉터리 하나만 스캔
+ocr scan --preview                              # see what would be scanned
+ocr scan --path internal/agent                  # scan one directory
 ocr scan --path internal/agent,internal/llm/client.go
 ocr scan --exclude '**/generated/*,*.pb.go'
 ```
@@ -429,6 +436,8 @@ Sub-commands:
 ocr session list
 ocr session list --limit 50
 ocr session list --json
+ocr session list --branch feat/my-feature --limit 5
+ocr sessions ls --repo /path/to/repo --branch main --json
 ```
 
 | 플래그          | 기본값        | 설명                                                  |
@@ -564,8 +573,8 @@ id만으로 충분하므로 어느 디렉터리에서든 실행할 수 있습니
 ocr rules check [flags] <file-path>
 
 Flags:
-  --repo <path>    검사할 프로젝트 디렉터리(기본값: 현재 디렉터리).
-                   Git 작업 트리 안에서는 작업 트리의 루트에서 규칙을 불러옵니다.
+  --repo <path>    Project directory to inspect (default: current directory).
+                   Inside a Git worktree, rules are loaded from the worktree root.
   --rule <path>    Path to a custom rule JSON file
 ```
 
@@ -690,6 +699,46 @@ Built-in providers:
 | Flag     | 기본값  | 설명                                                                    |
 | -------- | ------- | ----------------------------------------------------------------------- |
 | `--json` | `false` | 표 대신 프로바이더 메타데이터와 모델 카탈로그를 JSON 배열로 출력합니다. |
+
+## `ocr tui` {#ocr-tui}
+
+```text
+ocr tui
+```
+
+리뷰, 스캔, 세션, 보고서, 프로바이더 설정을 한 화면에서 처리하는 대화형 워크벤치를 엽니다. `ocr`를 인자와 플래그 없이 실행했고 stdin과 stdout이 모두 터미널일 때도 같은 워크벤치가 열립니다. 리다이렉트된 스트림에서는 이전 동작을 유지해 도움말을 출력합니다. `TERM=dumb`이면 비활성화됩니다.
+
+홈 화면에서는 위아래 화살표로 이동하고, Enter로 열고, Ctrl+K로 작업을 검색하며, `q`로 종료합니다. 항목은 Review changes, Scan files, Sessions, Reports, Providers & models, Other tools, Search operations입니다.
+
+워크벤치는 명시적인 하위 명령과 같은 OCR 작업을 실행합니다. 스크립트는 계속 `ocr review`, `ocr scan` 및 다른 하위 명령을 호출해야 합니다. 인자 없는 `ocr`는 스크립트 진입점이 아닙니다. stdin이나 stdout이 리다이렉트된 상태에서 명시적으로 `ocr tui`를 실행하면 `tui requires an interactive terminal`과 함께 0이 아닌 코드로 종료됩니다.
+
+## `ocr pi` {#ocr-pi}
+
+[Pi](https://pi.dev)의 프로바이더 카탈로그를 통해 실행을 라우팅합니다. 구독 OAuth도 포함됩니다. Pi는 선택 사항이며 OCR에 번들되지 않습니다. Node.js >= 22.19.0과 npm으로 고정된 SDK를 한 번 설치하세요:
+
+```bash
+ocr pi install
+```
+
+```text
+ocr pi install                  Install or repair the pinned Pi SDK
+ocr pi providers [--json]       Every provider the installed SDK exposes
+ocr pi models <provider>        Chat models for one provider
+ocr pi login <provider>         OAuth sign-in (or --api-key for a key)
+ocr pi logout <provider>        Remove one provider's credential
+ocr pi status <provider>        Credential readiness, as JSON
+```
+
+`pi:` 접두사와 `ocr pi models`에 나온 모델 ID로 프로바이더를 선택합니다:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+같은 선택을 실행 단위로 `--provider pi:<provider> --model <model>`에 넘길 수도 있습니다. Pi는 자체 자격 증명 저장소와 프로바이더의 환경 변수를 읽으므로, 같은 프로바이더를 API 키로도 구독으로도 인증할 수 있습니다. `ocr pi logout`은 다른 프로바이더는 건드리지 않고 하나만 제거합니다.
+
+`ocr pi install`은 내려받은 SDK를 사용 전에 검증하고, 손상된 설치 디렉터리는 조용히 교체하지 않고 보고합니다. 리뷰 중 발생한 오류는 해결 명령을 가리킵니다: `ocr pi install`, `ocr pi login`, `ocr pi models`.
 
 ## `ocr viewer` {#ocr-viewer}
 

@@ -23,7 +23,7 @@ export const ko: TranslationKeys = {
 
   // Hero
   'hero.title': 'AI 코드 리뷰\n수백만 건의 실제 작업으로 검증되었습니다',
-  'hero.description': 'Open Code Review는 Alibaba에서 실전 검증된 코드 리뷰 Agent를 그대로 워크플로에 옮겨 놓습니다. 원하는 LLM을 연결하고, 데이터는 외부로 나가지 않으며, 개발자가 실제로 반영하는 리뷰 코멘트를 받습니다.',
+  'hero.description': 'Open Code Review의 개인 포크입니다. 소스에서 빌드하고 지원되는 모델에 연결해 Git 변경 사항이나 전체 파일을 리뷰합니다. npm 패키지, Homebrew 공식, 설치 스크립트는 Alibaba 업스트림 프로젝트의 것입니다.',
   'hero.connectAgent': '에이전트에 추가',
   'hero.terminal': '터미널',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const ko: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': '더 보기',
   'hero.allInstallOptions': '모든 설치 방법',
+  'hero.buildFromSource': '이 포크를 소스에서 빌드',
+  'hero.upstreamInstallOptions': '업스트림 설치 옵션',
+  'hero.upstreamInstallNote': '이 명령은 Alibaba 업스트림 빌드를 설치하며 이 포크가 아닙니다.',
 
   // Error boundary
   'error.pageLoadFailed': '페이지를 불러오지 못했습니다.',
@@ -45,6 +48,7 @@ export const ko: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': '업스트림 지표: Alibaba 사용량, npm 다운로드 수, 벤치마크 결과는 업스트림 프로젝트를 설명하며 이 포크의 것이 아닙니다.',
   'highlights.stat1Label': '사내 활성 사용자',
   'highlights.stat1Caption': 'Alibaba 그룹 내부에서 실전 검증',
   'highlights.stat2Value': '150K+',
@@ -91,7 +95,7 @@ export const ko: TranslationKeys = {
   'benchmark.latest': '최신',
   'benchmark.bestScore': '최고 F1',
   'benchmark.title': '80명 이상의 시니어 엔지니어가 교차 검증',
-  'benchmark.subtitle': '인기 오픈소스 저장소 50곳에서 선별한 실제 Pull Request 200건으로 구성한 실전 코드 리뷰 벤치마크입니다. 10개 프로그래밍 언어와 다양한 이슈 유형, 서로 다른 변경 규모를 포괄합니다.',
+  'benchmark.subtitle': '업스트림 프로젝트의 AACR-Bench 원본 결과로, 10개 언어의 실제 Pull Request 200건을 다룹니다. 이 수치는 업스트림 빌드를 설명하며 이 포크의 것이 아닙니다.',
   'benchmark.colRank': '순위 (F1)',
   'benchmark.colModel': '모델',
   'benchmark.colSource': '출처',
@@ -103,7 +107,7 @@ export const ko: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': '문의하기',
+  'footer.contact': '포크 관리자',
   'footer.copyright': '© Copyright 2026. All rights reserved.',
 
   // Docs Page
@@ -301,6 +305,7 @@ export const ko: TranslationKeys = {
 
   // Blog
   'blog.title': '블로그',
+  'blog.upstreamNote': '이 글은 업스트림 Open Code Review 프로젝트가 게시한 것이며 기록용으로 남겨 둡니다.',
   'blog.allTags': '전체',
   'blog.backToList': '← 블로그로 돌아가기',
   'blog.toc': '목차',

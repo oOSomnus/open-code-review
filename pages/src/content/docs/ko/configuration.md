@@ -98,7 +98,40 @@ M4와 Flash는 adaptive thinking이 필수이며 effort 기본값은 `max`입니
 지원합니다. 저장된 `extra_body`는 유지되므로 M4 또는 Flash로 전환하기 전에 thinking을
 비활성화하는 설정을 제거하세요.
 
-## ChatGPT 로그인 미리보기
+### Pi 프로바이더(API 키와 구독) {#pi-providers-api-keys-and-subscriptions}
+
+OCR은 내장 프리셋 대신 [Pi](https://pi.dev)의 프로바이더 카탈로그를 통해 실행을 라우팅할 수 있습니다. Pi는 자체 제공하는 모든 프로바이더와 모델을 API 키, 구독 OAuth, 주변 클라우드 자격 증명으로 쓸 수 있게 하므로, 이미 쓰는 인증 방식을 그대로 유지할 수 있습니다.
+
+Pi는 번들되지 않습니다. 고정된 SDK를 한 번 설치한 뒤(Node.js >= 22.19.0과 npm 필요) 프로바이더를 찾아 인증하세요. 리뷰 시점에 Node.js가 설치된 브리지를 실행하기도 합니다. 내장 프로바이더에는 Node.js가 필요하지 않습니다.
+
+```bash
+ocr pi install
+ocr pi providers                 # every provider the pinned SDK exposes
+ocr pi models anthropic          # chat models for one provider
+ocr pi login anthropic           # subscription sign-in; add --api-key for a key
+ocr pi status anthropic          # credential readiness, as JSON
+```
+
+`pi:` 접두사와 `ocr pi models`에 나온 아무 모델 ID로 Pi 프로바이더를 선택합니다:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+한 번만 실행한다면 같은 선택을 커맨드 라인에 넘기세요:
+
+```bash
+ocr review --provider pi:openai-codex --model gpt-5.4-codex --format json
+```
+
+Pi는 자격 증명을 자체 Agent 디렉터리(`~/.pi/agent` 또는 `PI_CODING_AGENT_DIR`이 가리키는 디렉터리)에 보관하므로 기존 Pi 로그인을 복사하지 않고 재사용합니다. 프로바이더의 환경 변수도 그대로 동작합니다. 예를 들어 `OPENAI_API_KEY`는 저장된 키가 없을 때 사용됩니다. `ocr pi logout <provider>`는 다른 프로바이더는 건드리지 않고 하나만 제거하고, `ocr pi login`은 만료된 OAuth 토큰을 다음 요청에서 갱신합니다.
+
+이름이 정확히 `pi:<provider>`인 `custom_providers` 항목은 Pi보다 우선하므로 기존 설정이 의도치 않게 다른 곳을 가리키지 않습니다. 그 이름을 Pi로 바꾸려면 커스텀 항목을 먼저 제거하세요.
+
+문제 해결: `ocr pi status <provider>`는 자격 증명 상태를 보고하고 준비되지 않았으면 0이 아닌 코드로 종료합니다. 리뷰 오류는 해결 명령을 가리킵니다. SDK가 없으면 `ocr pi install`, 자격 증명 문제면 `ocr pi login`, 알 수 없는 모델이면 `ocr pi models`입니다. 손상된 설치 디렉터리는 덮어쓰지 않고 보고합니다. 해당 디렉터리를 제거하고 `ocr pi install`을 다시 실행하세요.
+
+## ChatGPT 로그인 미리보기 {#sign-in-with-chatgpt-preview}
 
 이 미리보기는 공개 Responses API용 내장 `chatgpt` provider를 추가합니다. API 키 환경 변수는 없습니다. 로그인, 동의 및 사용 제한은 [ChatGPT 미리보기 안내](../chatgpt-preview/)를 참조하세요.
 
@@ -287,7 +320,7 @@ OS 키링도 이미 설치된 도구를 통해 같은 방식으로 동작하므�
 ocr config set providers.anthropic.api_key_cmd \
   "security find-generic-password -s ocr-anthropic -w"
 
-# Linux (Secret Service: GNOME Keyring, KWallet 등)
+# Linux (Secret Service: GNOME Keyring, KWallet, …)
 ocr config set providers.anthropic.api_key_cmd \
   "secret-tool lookup service ocr-anthropic"
 ```
@@ -336,7 +369,7 @@ ocr scan --max-tokens 400000
 
 ```bash
 ocr config set effort high
-ocr config unset effort      # 기본값 medium으로 복귀
+ocr config unset effort      # back to the default medium
 ```
 
 `--effort low|medium|high`는 한 번의 실행에 한해 저장된 값을 재정의합니다.
@@ -356,10 +389,10 @@ Claude Code의 `ANTHROPIC_*` 또는 OCR 자체의 `OCR_LLM_*` 환경 변수를 �
 [CC-Switch](https://github.com/farion1231/cc-switch)를 [라우팅 서비스](https://www.ccswitch.io/en/docs?section=proxy&item=service)와 함께 사용 중이라면, 프로바이더 `url`을 로컬 프록시로 향하게 하면 됩니다. 다른 설정은 필요 없습니다:
 
 ```bash
-# Claude (Anthropic 호환)
+# Claude (Anthropic-compatible)
 ocr config set providers.anthropic.url http://127.0.0.1:15721
 
-# Codex / OpenAI 호환 — 해당 프로바이더의 url 키를 설정
+# Codex / OpenAI-compatible — set that provider's url key instead
 ocr config set providers.<name>.url http://127.0.0.1:15721/v1
 ```
 
@@ -380,10 +413,10 @@ OCR은 LLM 대화마다 리뷰 세션과 그 안의 작업 범위로 한정된 �
 사용하려면 프로바이더가 키를 기대하는 자리의 `extra_headers`나 `extra_body` 값에 `{ocr_session_key}` 템플릿 변수를 넣습니다. OCR이 요청마다 해당 대화의 키로 치환하며, 넣지 않으면 아무것도 보내지 않습니다:
 
 ```bash
-# OpenAI 스타일 요청 본문 필드로 전달(예: prompt_cache_key)
+# By OpenAI-style request body field (e.g. prompt_cache_key)
 ocr config set providers.openai.extra_body '{"prompt_cache_key": "{ocr_session_key}"}'
 
-# HTTP 헤더로 전달(예: x-session-affinity)
+# By HTTP header (e.g. x-session-affinity)
 ocr config set custom_providers.my-gateway.extra_headers "x-session-affinity={ocr_session_key}"
 ```
 
@@ -395,10 +428,10 @@ ocr config set custom_providers.my-gateway.extra_headers "x-session-affinity={oc
 OCR_LANGUAGE=Japanese ocr review
 ```
 
-이후 리뷰에서도 한국어를 사용하려면 대신 언어를 설정 파일에 저장하세요.
+이후 리뷰에서도 중국어를 사용하려면 대신 언어를 설정 파일에 저장하세요.
 
 ```bash
-ocr config set language Korean
+ocr config set language Chinese
 ```
 
 저장된 `language` 값이 비어 있지 않으면 `OCR_LANGUAGE`보다 우선합니다. 둘 다 지정하지 않으면 리뷰 댓글은 영어로 작성됩니다.

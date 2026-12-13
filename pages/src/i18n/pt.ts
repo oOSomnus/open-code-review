@@ -23,7 +23,7 @@ export const pt: TranslationKeys = {
 
   // Hero
   'hero.title': 'Revisão de código com IA\nvalidada em milhões de tarefas reais',
-  'hero.description': 'O Open Code Review leva para o seu fluxo de trabalho o agente de revisão de código testado em batalha no Alibaba. Conecte qualquer LLM, mantenha seus dados totalmente privados e receba comentários de revisão que os desenvolvedores realmente adotam.',
+  'hero.description': 'Fork pessoal do Open Code Review. Compile a partir do código-fonte, conecte um modelo compatível e revise alterações do Git ou arquivos inteiros. O pacote npm, a fórmula Homebrew e os scripts de instalação pertencem ao projeto Alibaba upstream.',
   'hero.connectAgent': 'Adicionar ao seu agente',
   'hero.terminal': 'Terminal',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const pt: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'Mais',
   'hero.allInstallOptions': 'Todas as opções de instalação',
+  'hero.buildFromSource': 'Compilar este fork a partir do código-fonte',
+  'hero.upstreamInstallOptions': 'Opções de instalação upstream',
+  'hero.upstreamInstallNote': 'Estes comandos instalam a build Alibaba upstream, não este fork.',
 
   // Error boundary
   'error.pageLoadFailed': 'Não foi possível carregar esta página.',
@@ -45,6 +48,7 @@ export const pt: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': 'Métricas upstream: uso no Alibaba, downloads npm e resultados de benchmark descrevem o projeto upstream, não este fork.',
   'highlights.stat1Label': 'USUÁRIOS ATIVOS INTERNOS',
   'highlights.stat1Caption': 'Testado em batalha dentro do Alibaba Group',
   'highlights.stat2Value': '150K+',
@@ -89,7 +93,7 @@ export const pt: TranslationKeys = {
   'benchmark.latest': 'Mais recente',
   'benchmark.bestScore': 'Maior F1',
   'benchmark.title': 'Validação cruzada por mais de 80 engenheiros seniores',
-  'benchmark.subtitle': 'Um benchmark de revisão de código do mundo real, com 200 Pull Requests reais selecionados de 50 repositórios open source populares, cobrindo 10 linguagens de programação, diversos tipos de problema e conjuntos de alterações de tamanhos variados.',
+  'benchmark.subtitle': 'Resultados originais do AACR-Bench do projeto upstream, com 200 pull requests reais em 10 linguagens. Estes números descrevem a build upstream, não este fork.',
   'benchmark.colRank': 'POSIÇÃO (F1)',
   'benchmark.colModel': 'MODELO',
   'benchmark.colSource': 'FONTE',
@@ -101,7 +105,7 @@ export const pt: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'Fale conosco',
+  'footer.contact': 'Mantenedor do fork',
   'footer.copyright': '© Copyright 2026. Todos os direitos reservados.',
 
   // Docs Page (keep existing)
@@ -299,6 +303,7 @@ export const pt: TranslationKeys = {
 
   // Blog
   'blog.title': 'Blog',
+  'blog.upstreamNote': 'Estes artigos foram publicados pelo projeto Open Code Review upstream e ficam aqui como registro histórico.',
   'blog.allTags': 'Todos',
   'blog.backToList': '← Voltar ao blog',
   'blog.toc': 'CONTEÚDO',

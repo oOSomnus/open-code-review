@@ -3,6 +3,8 @@
 This example reviews Bitbucket Cloud pull requests with OpenCodeReview (OCR)
 and posts the findings back to the pull request.
 
+> The install step below uses the upstream Alibaba release. To run this fork instead, build `dist/opencodereview` from a trusted checkout and expose it as `ocr`; the review command and output are unchanged.
+
 ## How it works
 
 ```text

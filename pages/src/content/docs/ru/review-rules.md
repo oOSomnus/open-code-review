@@ -154,7 +154,7 @@ OCR использует [`bmatcuk/doublestar/v4`](https://pkg.go.dev/github.com
 > регистру перед сопоставлением). Если сомневаетесь, используйте `ocr rules check
 <path>` для проверки.
 
-## Как фильтруются файлы
+## Как фильтруются файлы {#how-files-are-filtered}
 
 Фильтр — шестишаговый алгоритм в
 [`internal/agent/selection.go`](https://github.com/alibaba/open-code-review/blob/main/internal/agent/selection.go).

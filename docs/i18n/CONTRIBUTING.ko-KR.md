@@ -1,296 +1,239 @@
-# OpenCodeReview 기여 가이드
+# Open Code Review에 기여하기
 
-OpenCodeReview에 기여해 주셔서 감사합니다. 오타 수정, bug report, 새 기능 구현 등 모든 기여는 프로젝트에 도움이 됩니다.
+이 저장소는 [alibaba/open-code-review](https://github.com/alibaba/open-code-review)의 개인 포크입니다. 개발, issue, pull request는 모두 여기 `oOSomnus/open-code-review`에서 이루어집니다. Alibaba 저장소는 이 포크가 동기화하는 업스트림 소스이며, 기여 대상이 아닙니다.
 
-[English](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語版](CONTRIBUTING.ja-JP.md) | 한국어 | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+[English](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語版](CONTRIBUTING.ja-JP.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
 
-## Code of Conduct
+## 시작하기 전에
 
-이 프로젝트에 참여하는 모든 사람은 서로를 존중하고 포용적인 환경을 유지해야 합니다. 모든 interaction에서 친절하고 건설적인 태도를 유지해 주세요.
+이 포크는 유지보수 팀이 운영하는 개방형 기여 공간이 아닙니다. 쓰기 권한은 소유자가 부여한 사람으로 제한되며, 변경 사항의 리뷰와 병합은 소유자가 수행합니다. 권한은 없지만 문제를 보고하거나 변경을 제안하고 싶다면, 이 저장소에서 issue가 활성화되어 있을 때 issue를 사용하거나 이미 공유하고 있는 채널로 소유자에게 연락하세요. 보고를 업스트림에 올리지 마세요. Alibaba 유지보수자는 이 포크의 문제를 추적하지 않습니다.
 
-## 기여 방법
+업스트림 저장소를 읽거나 클론하거나 다운로드하는 것은 괜찮습니다. 업스트림에 브랜치, issue 또는 pull request를 푸시하는 것은 이 워크플로에 포함되지 않습니다.
 
-코드 작성 외에도 여러 방식으로 기여할 수 있습니다.
+## 행동 강령
 
-- **Bug report**: 문제가 있으면 재현 단계와 함께 issue를 열어 주세요.
-- **Feature 제안**: 개선 아이디어가 있다면 [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions/categories/ideas)에서 논의를 시작하거나 [Feature Request](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml) issue를 열 수 있습니다.
-- **문서 개선**: 오타 수정, 설명 보완, 예시 추가를 환영합니다. 문서 문제를 보고하려면 [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml)를 열어 주세요.
-- **Pull request 리뷰**: 다른 contributor의 코드를 리뷰하는 것도 큰 도움이 됩니다.
-- **코드 작성**: bug fix, feature 추가, performance 개선 등을 기여할 수 있습니다.
+참여에는 서로를 존중하고 괴롭힘이 없는 환경이 필요합니다. 사람이 아니라 코드를 비판하세요. 자세한 내용은 [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md)를 참고하세요.
 
-## 시작하기
+## 개발 환경 설정
 
-### 전제 조건
+### 사전 요구 사항
 
 - [Go 1.26.10+](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
+- [Git 2.41+](https://git-scm.com/)
+- Unix에서는 [Make](https://www.gnu.org/software/make/); Windows에서 Make를 사용할 수 없으면 `go` 명령을 직접 사용하세요.
 
-### Setup
+`pages/` 아래의 웹사이트에는 Node.js 24 LTS와 npm이 추가로 필요합니다. CLI 자체는 선택적 Pi 모델 백엔드를 사용하지 않는 한 Node.js가 필요하지 않습니다.
+
+### 소스 가져오기
 
 ```bash
-# 1. GitHub에서 repository를 fork합니다
-
-# 2. fork를 clone합니다
-git clone https://github.com/<your-username>/open-code-review.git
+git clone https://github.com/oOSomnus/open-code-review.git
 cd open-code-review
-
-# 3. main repo에서 update를 가져오기 위해 upstream remote를 추가합니다
-git remote add upstream https://github.com/alibaba/open-code-review.git
-
-# 4. project를 build합니다
 make build
-
-# 5. test를 실행합니다
 make test
 ```
 
-모든 과정이 통과하면 기여를 시작할 준비가 된 것입니다.
+`make build`는 `dist/opencodereview`(Windows에서는 `dist/opencodereview.exe`)를 생성합니다. 이 포크는 npm 패키지를 배포하지 않으므로, 체크아웃을 테스트할 때 업스트림 npm 패키지를 설치하지 마세요.
 
-> **참고:** `upstream` remote는 contributor에게 read-only입니다. main repository의 최신 변경을 가져오는 데 사용하며 직접 push할 수 없습니다. 모든 기여는 fork(`origin`)에 push한 뒤 Pull Request로 제출해야 합니다.
+### 줄바꿈
 
-## 개발 workflow
-
-### Branching
-
-`main`에서 feature branch를 만듭니다.
+저장소는 LF 줄바꿈을 강제합니다. 커밋 시 정규화하도록 Git을 설정하세요:
 
 ```bash
-git checkout main
-git pull upstream main
-git checkout -b feat/your-feature-name
+git config core.autocrlf input
 ```
 
-변경 유형을 나타내기 위해 prefix를 사용합니다.
+변경으로 CRLF가 들어오면 `git add --renormalize .`를 실행하고 그 결과를 커밋하세요.
 
-| Prefix | Purpose |
-|--------|---------|
+## 일상 개발
+
+### 브랜치 생성
+
+모든 변경은 업스트림이 아니라 이 포크의 `main`에서 시작합니다:
+
+```bash
+git fetch origin
+git switch -c feat/your-feature-name origin/main
+```
+
+작업 브랜치는 `origin`에 푸시하고, 베이스가 `oOSomnus/open-code-review:main`인 pull request를 엽니다.
+
+접두사는 변경 종류를 나타내는 관례이며 CI 게이트가 아닙니다:
+
+| 접두사 | 목적 |
+| --- | --- |
 | `feat/` | 새 기능 |
-| `fix/` | bug fix |
-| `docs/` | 문서 변경만 포함 |
-| `refactor/` | 동작 변화 없는 code refactoring |
-| `test/` | test 추가 또는 수정 |
-| `chore/` | build, CI, tooling 변경 |
+| `fix/` | 버그 수정 |
+| `docs/` | 문서만 변경 |
+| `refactor/` | 코드 리팩터링(동작 변경 없음) |
+| `test/` | 테스트 추가 또는 갱신 |
+| `chore/` | 빌드, CI 또는 도구 변경 |
 
-### Commit Messages
+### 커밋 메시지
 
-[Conventional Commits](https://www.conventionalcommits.org/) 형식을 따릅니다.
+커밋 메시지는 영어로 작성합니다. [Conventional Commits](https://www.conventionalcommits.org/) 형식을 권장합니다:
 
-```text
+```
 <type>(<scope>): <short summary>
 
 [optional body]
 ```
 
-예시:
+예:
 
-```text
+```
 feat(viewer): add session search
 fix(llm): handle timeout errors in Anthropic API calls
 docs(README): update configuration examples
 ```
 
-`PR Commit Policy`는 PR 제목과 본문을 포함한 모든 커밋 메시지를 대소문자 구분 없이 검사합니다.
-`[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` 또는
-`skip-checks: true` / `skip-checks:true`만 있는 줄을 포함하지 마세요.
+`PR Commit Policy`는 pull request 제목과 본문을 포함한 모든 커밋 메시지를 검사합니다. `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` 또는 `skip-checks: true` 줄을 포함하지 마세요. 실패하면 제목을 수정하거나 해당 커밋을 다시 작성해 고치세요. 나중에 깨끗한 커밋을 추가해도 이전 위반은 사라지지 않습니다. pull request 설명은 검사하지 않습니다.
 
-검사에 실패하면 PR 제목을 수정하거나 자신의 기여 브랜치에서 해당 커밋 메시지를 다시 작성하세요.
-이러한 지시가 없는 새 커밋을 추가해도 이전 커밋의 위반 사항은 해결되지 않습니다.
-PR 설명에서는 이러한 지시를 논의할 수 있으며 검사 대상이 아닙니다.
+### 검증
 
-### License Headers
+변경에 맞는 검사를 실행합니다. Go 코드의 경우:
 
-모든 소스 파일(`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`)에는 SPDX 라이선스 헤더가 필요합니다. 새 파일을 생성한 후 다음을 실행하세요:
+```bash
+make check   # license headers, English-only sources, go mod tidy, gofmt, go vet
+make test    # unit tests with the race detector
+make build
+```
+
+`make coverage`는 CI에서 사용하는 전체 커버리지 90% 임계값을 강제합니다. 웹사이트의 경우 `pages/`에서:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+문서만 변경하면 Go CI 작업은 실행되지 않습니다. `ci.yml`이 Markdown 경로를 무시하기 때문입니다. 번역 및 링크 검사 등 트리거 경로가 일치하는 다른 워크플로는 GitHub에서 계속 실행됩니다. 리뷰를 요청하기 전에 아래에 나열된 관련 로컬 검사를 실행하세요.
+
+### 라이선스 헤더
+
+모든 소스 파일(`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`)에는 SPDX 헤더가 필요합니다. 파일을 만든 후 실행하세요:
 
 ```bash
 make license-add
 ```
 
-이 명령은 필요한 헤더를 자동으로 추가합니다. CI는 헤더가 누락된 PR을 거부합니다.
+### 코드 스타일
 
-### Code Quality
+- `make check`는 제자리에서 포맷하고 정리합니다. 먼저 별도의 포맷 도구를 실행하지 마세요.
+- 소스 파일은 영어로 작성합니다. `make english-check`는 문서화된 예외 마커 밖의 비 ASCII 문자를 거부합니다.
+- `internal/llm/providers.go`의 프로바이더 프리셋을 변경한 후에는 `go generate ./internal/llm`을 실행하고 생성된 두 파일을 모두 커밋하세요.
+- 주석은 코드로 표현할 수 없는 제약에 대해서만 작성합니다. 변경 사항을 설명하거나, 업스트림 issue 번호를 인용하거나, 자리 표시자를 남기지 마세요.
 
-변경을 제출하기 전에 모든 check가 통과하는지 확인하세요.
+### 테스트
+
+동작 변경에는 테스트를 추가합니다. 버그 수정에는 수정 전에는 실패하고 수정 후에는 통과하는 테스트가 필요합니다. `LC_ALL=C`가 설정되도록 `go test`를 직접 실행하지 말고 `make test`를 실행하세요.
+
+## 포크와 업스트림 동기화
+
+이 단계는 유지보수자 작업입니다. 업스트림에서 읽고 이 포크에만 씁니다.
+
+### 전체 동기화
 
 ```bash
-# Format, lint, license 헤더 검증
-make check
-
-# race detection과 함께 test 실행
-make test
-
-# build 성공 확인
-make build
+git status                     # start from a clean work tree
+git remote -v                  # origin must be oOSomnus/open-code-review
+git remote add upstream https://github.com/alibaba/open-code-review.git
 ```
 
-### Project Structure
+`upstream` 원격이 없을 때만 `git remote add` 줄을 실행하세요. `upstream` 원격이 있지만 Alibaba 저장소가 아닌 곳을 가리키면 멈추고 의도적으로 수정하세요. 원격을 무작정 덮어쓰지 마세요.
 
-```text
-.
-├── acp/                  # ACP adapter for the CLI
-├── bin/                  # NPM wrapper
-├── cmd/opencodereview/   # CLI entry point
-├── docs/                 # Localized README and CONTRIBUTING
-├── examples/             # CI/CD integration examples
-├── extensions/           # Editor extensions (VS Code and IDEA)
-├── imgs/                 # Logo, benchmark, and highlight images
-├── internal/
-│   ├── agent/            # Review agent logic
-│   ├── chatgptauth/      # ChatGPT OAuth and credential management
-│   ├── config/           # Configuration management
-│   ├── delegate/         # Delegation-mode review specs (no LLM)
-│   ├── diff/             # Git diff parsing
-│   ├── gitcmd/           # Bounded git subprocess runner
-│   ├── llm/              # LLM API client (Anthropic, Bedrock & OpenAI)
-│   ├── llmloop/          # Shared per-subtask tool-use loop
-│   ├── mcp/              # MCP server client and tool adapter
-│   ├── model/            # Data models
-│   ├── pathutil/         # Canonical paths and containment checks
-│   ├── release/          # Release asset URL naming checks
-│   ├── scan/             # Full-file code review (ocr scan)
-│   ├── session/          # Review session management
-│   ├── stdout/           # Swappable stdout writer
-│   ├── suggestdiff/      # Line-level diffs for suggestion rendering
-│   ├── telemetry/        # OpenTelemetry integration
-│   ├── tool/             # Built-in tools (file_read, code_search, etc.)
-│   └── viewer/           # WebUI session viewer
-├── npm/                  # Per-platform optional binary packages
-├── pages/                # Landing page
-├── plugins/              # Coding agent plugins
-├── scripts/              # Install, publish, and check scripts
-└── skills/               # Agent skill manifests
+```bash
+git fetch origin
+git fetch --no-tags upstream
+git switch -c chore/sync-upstream-YYYY-MM-DD origin/main
+git rev-parse upstream/main
+git log --oneline origin/main..upstream/main
 ```
 
-## AI 지원 개발
+`git merge-base --is-ancestor upstream/main HEAD`가 성공하면 포크에 이미 업스트림 `main`이 포함된 것입니다. 빈 pull request를 열지 마세요. 그렇지 않으면 병합하고 충돌을 직접 해결합니다:
 
-개발에 AI의 도움을 받는 것 자체는 전혀 문제가 없으며, 그 덕분에 기여가 수월해진다면 오히려 환영합니다. 받아들일 수 없는 것은 모델이 생성한 코드를 읽어 보지도 않은 채 그대로 커밋하고, 그 안의 중복과 오류를 전혀 정리하지 않는 경우입니다. 그런 제출은 리뷰 논의를 지연시키고 풀 리퀘스트를 진행하기 어렵게 만듭니다.
+```bash
+git merge --no-ff upstream/main
+```
 
-AI가 개발 과정에 관여했다면 아래 규칙을 따라 주세요.
+포크 고유의 동작과 진입점을 유지하고, 여전히 적용되는 업스트림 수정을 가져오세요. 병합을 안전하게 해결할 수 없으면 부분 결과를 푸시하지 말고 `git merge --abort`를 실행하세요. 업스트림 커밋, 충돌 판단, 검증 내용을 pull request에 기록하세요.
 
-### 규칙:
+업스트림 병합 커밋이 포함된 pull request는 조상 관계를 그대로 유지하여 병합해야 합니다. squash하거나 rebase하면 다음 동기화에서 같은 업스트림 커밋이 다시 나타납니다. 저장소가 squash 또는 rebase 병합만 허용한다면, 조상 관계를 보존하는 방식으로 병합할 수 있도록 동기화 pull request를 소유자에게 남겨 두세요. `main`에 직접 푸시하지 마세요.
 
-1. **초기 Issue 또는 Pull Request에서 AI/LLM을 사용했음을 밝히고, 사용한 도구/모델 등을 공개해야 합니다.**
-2. AI가 작성한 모든 코드를 이해하고, AI가 무엇을 했는지 알아야 합니다.
-3. 리뷰어가 변경 이유를 물으면, 본인이 작성했든 AI가 작성했든 스스로 설명할 수 있어야 합니다. 메인테이너의 질문과 리뷰 의견에 대한 답변의 내용은 본인의 이해에서 나와야 합니다. AI/LLM은 번역이나 문장 다듬기에만 사용할 수 있으며, 답변 자체를 생성하게 해서는 안 됩니다.
-4. PR에 `AI 생성 -> 수정 -> 수정 -> 수정` 과 같은 반복 사이클이 나타나면 안 됩니다. 이는 AI가 생성한 코드를 검토하지 않고, 문제가 생길 때마다 AI 스스로 수정하게 하는 과정을 반복하고 있음을 의미할 수 있습니다.
-5. 구성원에게 리뷰를 적극적으로 요청하기 전에 AI/LLM이 생성한 코드, 텍스트 등 모든 내용을 먼저 스스로 검토해야 합니다.
-6. 커밋을 AI/LLM에 귀속시켜서는 안 됩니다. 'Assisted-by', 'Co-developed-by' 또는 유사한 트레일러를 사용하는 것도 포함됩니다.
-7. 길고 장황한 커밋 메시지를 작성하지 마세요. 중요한 정보는 접힌 커밋 메시지가 아니라 PR 설명에 넣어야 합니다.
-8. 위의 모든 사항을 수행하고 싶지 않거나 수행할 수 없다면, Issue 또는 Pull Request를 닫아 주세요.
+### 단일 기능 이식
 
-감사합니다!
+별도의 토픽 브랜치를 사용하고 기능을 구현하는 커밋을 체리픽하세요:
 
-## 문서 기여
+```bash
+git switch -c feat/upstream-port origin/main
+git cherry-pick -x <upstream-commit>
+```
 
-문서는 OpenCodeReview의 중요한 일부입니다. README, inline code comment, configuration example, 사용자에게 노출되는 모든 text의 개선을 환영합니다.
+의존성 순서대로 커밋을 선택하고 병합 커밋의 주 부모를 추측하지 마세요. 의존성이나 변경이 이미 포함되어 있는지 확인할 수 없으면 멈추고 먼저 `git log`와 업스트림 diff로 추적하세요. 소스 커밋이 기록되도록 `-x` 줄을 유지하세요. 충돌은 위와 같이 해결하고, 안전하게 해결할 수 없으면 `git cherry-pick --abort`를 사용하세요.
 
-### 문서 기여에 해당하는 작업
+푸시는 토픽 브랜치만 하며, 업스트림이나 그 태그에는 절대 푸시하지 않습니다:
 
-- 오타, 문법 오류, 깨진 link 수정
-- 혼란스러운 설명을 명확히 하거나 빠진 맥락 추가
-- command나 configuration option의 사용 예시 추가
-- feature 변경 이후 오래된 내용 update
-- `docs/i18n/`에 있는 README와 기여 가이드를 번역하거나 기존 번역을 개선하기
+```bash
+git push --no-follow-tags -u origin HEAD
+```
 
-### 문서 workflow
+포크의 공개된 `main`을 다시 쓰지 마세요.
 
-1. 문제를 발견했지만 직접 수정할 계획이 없다면 [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml)를 열어 주세요.
-2. 직접 수정하려면 repo를 fork하고 변경한 뒤 `docs/` branch prefix로 PR을 제출하세요. 예: `docs/fix-config-example`.
-3. 문서만 변경하는 PR은 test 변경이 필요하지 않지만, 포함한 command와 code snippet이 정확한지 확인해 주세요.
+## 문서
 
-### 문서 파일
+### 파일과 번역
 
-| File | Purpose |
-|------|---------|
-| `README.md` | main project documentation (English) |
-| `docs/i18n/README.zh-CN.md` | Chinese translation |
-| `docs/i18n/README.ja-JP.md` | Japanese translation |
-| `docs/i18n/README.ko-KR.md` | Korean translation |
-| `docs/i18n/README.tr-TR.md` | 튀르키예어 번역 |
-| `docs/i18n/README.fr-FR.md` | 프랑스어 번역 |
-| `docs/i18n/README.id-ID.md` | 인도네시아어 번역    |
-| `docs/i18n/README.pt-BR.md` | 브라질 포르투갈어 번역 |
-| `CONTRIBUTING.md` | contribution guide (English) |
-| `docs/i18n/CONTRIBUTING.zh-CN.md` | contribution guide (Chinese) |
-| `docs/i18n/CONTRIBUTING.ja-JP.md` | contribution guide (Japanese) |
-| `docs/i18n/CONTRIBUTING.ko-KR.md` | contribution guide (Korean) |
-| `docs/i18n/CONTRIBUTING.tr-TR.md` | 튀르키예어 기여 가이드 |
-| `docs/i18n/CONTRIBUTING.id-ID.md` | 인도네시아어 기여 가이드    |
-| `docs/i18n/CONTRIBUTING.pt-BR.md` | 브라질 포르투갈어 기여 가이드 |
+| 파일 그룹 | 목적 |
+| --- | --- |
+| `README.md`와 `docs/i18n/README.*.md` | 짧은 진입점과 9개 번역 |
+| `CONTRIBUTING.md`와 `docs/i18n/CONTRIBUTING.*.md` | 이 가이드와 8개 번역 |
+| `pages/src/content/docs/<locale>/` | 문서 사이트: 영어 및 `zh`, `ja`, `ko`, `ru`, `tr`, `pt`; `vi`와 `id`는 영어로 폴백 |
+| `pages/src/i18n/<locale>.ts` | 번역된 레이블을 포함한 사이트 인터페이스 문자열 |
+| `examples/`, `extensions/`, `plugins/`, `skills/`, `acp/` | 제공되는 동작을 설명하는 통합 가이드 |
 
-## 변경 제출
+모든 README 번역은 `README.md`와 동일한 제목 구조를 유지해야 합니다. 블로킹 `readmes` 검사가 제목 개요를 비교합니다. 코드 블록, 명령, 경로, 링크 대상은 언어 간에 동일하게 유지하고 설명 문구만 번역하세요. 사이트 문서 페이지에서는 제목 텍스트를 번역할 때도 `{#id}` 구문으로 영어 앵커 ID를 유지해야 합니다.
 
-### Issue 열기
+### 문서를 갱신해야 할 때
 
-큰 변경을 시작하기 전에는 먼저 issue를 열어 접근 방식을 논의해 주세요. 이렇게 하면 중복 작업을 줄이고 기여 방향이 프로젝트와 맞는지 확인할 수 있습니다.
+| 변경 | 갱신 대상 |
+| --- | --- |
+| 포크 워크플로, 기여 정책 또는 저장소 설정 | 이 가이드, 8개 번역, 사이트의 `contributing` 페이지 |
+| 설치, 첫 실행 경로 또는 루트 README | `README.md`, 9개 번역, `pages/src/content/docs/` 아래의 관련 사이트 페이지 |
+| CLI 명령, 플래그, 설정 키 또는 출력 | 이를 설명하는 사이트 주제(`cli-reference`, `configuration`, `quickstart`, `faq`, 통합 페이지)와 이를 사용하는 모든 예제 |
+| 배포나 지원 링크를 건드리는 업스트림 동기화 | 각 URL을 다시 확인: Alibaba 링크는 업스트림 소스, 업스트림 릴리스, 업스트림 이력을 의미할 때만 유지하고, 이 포크의 설치 또는 지원 채널로 사용하지 않기 |
 
-Bug를 보고할 때는 다음 정보를 포함해 주세요.
+업스트림 배포 채널은 계속 사용할 수 있습니다. npm, Homebrew, 업스트림 설치 스크립트, 업스트림 재사용 Action, 게시된 편집기 확장은 이 포크가 아니라 Alibaba 빌드를 설치합니다. 이들을 업스트림 옵션으로 설명하고 이 포크의 바이너리를 얻는 방법으로 제시하지 마세요.
 
-1. OpenCodeReview version(`ocr version`)
-2. OS와 architecture
-3. 재현 단계
-4. 기대 동작과 실제 동작
-5. 관련 log 또는 error message
+## Pull Request 제출
 
-### Pull Request 절차
+1. pull request당 하나의 논리적 변경을 유지합니다.
+2. 무엇을 왜 변경했는지 설명하고 범위가 바뀌면 설명을 갱신합니다.
+3. 변경을 다루는 검사를 실행합니다.
+4. 관련 issue가 있으면 링크합니다.
+5. AI가 작업을 도왔다면 AI 공개를 포함해 pull request 템플릿을 작성합니다.
 
-1. **PR을 focused하게 유지**: 하나의 PR에는 하나의 논리적 변경만 포함하세요. 서로 독립적인 변경이 여러 개라면 별도 PR로 제출하세요.
-2. **Test 작성**: 동작 변경에는 test를 추가하거나 update하세요.
-3. **문서 update**: 사용자에게 보이는 동작이 바뀌면 관련 문서를 update하세요.
-4. **CLA 서명**: 모든 contributor는 PR이 merge되기 전에 Contributor License Agreement에 서명해야 합니다.
-5. **PR template 작성**: 변경 내용과 이유를 설명하세요.
+커밋 메시지와 같은 Conventional Commits 형식의 제목을 사용하세요:
 
-### PR title format
-
-commit message와 같은 Conventional Commits 형식을 사용합니다.
-
-```text
+```
 feat(viewer): add session search
 ```
 
-### Review process
+이 저장소에서는 소유자가 pull request를 리뷰합니다. 리뷰 기한은 보장되지 않으며, 에스컬레이션할 별도의 유지보수 팀도 없습니다.
 
-- maintainer가 보통 며칠 내에 PR을 리뷰합니다.
-- 변경 요청이 있을 수 있습니다. 이는 일반적이고 협업적인 과정입니다.
-- 승인되면 maintainer가 PR을 merge합니다.
+## AI 지원 개발
 
-## PR을 더 빠르게 리뷰받는 방법
+AI 또는 LLM 도구의 사용은 허용됩니다. 하지만 리뷰되지 않은 모델 출력은 허용되지 않습니다. AI가 관여했다면 다음 규칙을 따르세요:
 
-PR이 빠르게 리뷰되고 merge되길 원하시나요? 다음 사항들이 도움이 됩니다:
+1. 최초 issue 또는 pull request에서 AI/LLM을 사용했음을 공개하고 사용한 도구나 모델을 명시합니다.
+2. 모델이 작성한 모든 줄과 그것이 변경한 내용을 이해합니다.
+3. 리뷰를 요청하기 전에 AI가 생성한 코드, 텍스트 및 기타 콘텐츠를 모두 리뷰합니다.
+4. `AI generated -> fixed -> fixed -> fixed` 같은 반복을 제출하지 말고 먼저 결과를 정리하세요.
+5. 리뷰어의 질문에는 직접 답하세요. AI는 문구를 번역하거나 다듬는 데 사용할 수 있지만 설명은 본인의 것이어야 합니다.
+6. `Assisted-by`, `Co-developed-by` 또는 유사한 트레일러를 포함해 커밋을 AI/LLM에 귀속시키지 마세요.
+7. 커밋 메시지는 짧게 유지하고 중요한 맥락은 pull request 설명에 넣으세요.
+8. 이 규칙을 따를 수 없으면 변경을 제출하지 마세요.
 
-- **CLA에 빨리 서명하세요** — 많은 첫 기여자들이 CLA bot의 comment를 놓쳐서 진행이 막힙니다. bot이 안내하면 즉시 Contributor License Agreement에 서명하세요 — CLA 미서명 PR은 merge할 수 없습니다.
-- **모든 CI 검사를 통과시키세요** — CI가 실패한 PR은 리뷰되지 않습니다. push 전에 로컬에서 `make test`와 `make build`를 실행하여 문제를 미리 발견하세요.
-- **변경 사항을 집중적이고 작게 유지하세요** — 한 가지만 하는 PR이 관련 없는 변경이 섞인 PR보다 훨씬 리뷰하기 쉽습니다. 작은 PR일수록 리뷰가 빠르고 여러 차례 수정이 필요할 가능성도 적습니다.
-- **명확하고 정확한 설명을 작성하세요** — *무엇을* 변경했고 *왜* 변경했는지 설명하세요. 설명은 실제 diff와 일치해야 합니다 — 둘이 맞지 않으면 리뷰어의 신뢰를 잃게 됩니다. 개발 중 범위가 변경되었다면, 리뷰 요청 전에 설명을 업데이트하세요.
-- **동작 변경에는 테스트를 포함하세요** — 테스트가 없는 새 기능이나 버그 수정은 의문을 제기합니다. 테스트는 정확성을 보여주고 리뷰어가 의도된 동작을 이해하는 데 도움이 됩니다.
-- **기존 코드 패턴을 따르세요** — 주변 코드의 스타일, 명명 규칙, 아키텍처와 일치시키세요. 일관성은 리뷰어의 인지 부하를 줄이고 스타일 관련 리뷰 코멘트를 방지합니다.
-- **피드백에 신속하게 응답하세요** — 리뷰어가 변경을 요청하면 빠르게 처리하여 리뷰 주기를 짧게 유지하세요. 동의하지 않는 경우, 코멘트를 무시하지 말고 이유를 설명하세요.
+## 라이선스
 
-## Contributor License Agreement (CLA)
-
-모든 contributor는 Alibaba Open Source Contributor License Agreement에 서명해야 합니다. 이는 프로젝트가 license terms에 따라 배포될 수 있도록 하기 위한 절차입니다.
-
-첫 PR을 열면 CLA bot이 안내 comment를 남깁니다. link를 따라 전자 서명하면 되며 보통 1분 정도면 끝납니다.
-
-## 처음 기여하는 분들
-
-처음이라면 다음 label이 붙은 issue를 찾아보세요.
-
-- [`good first issue`](https://github.com/alibaba/open-code-review/labels/good%20first%20issue): 시작하기 좋은 작고 범위가 명확한 task
-- [`help wanted`](https://github.com/alibaba/open-code-review/labels/help%20wanted): community help를 환영하는 issue
-
-시작하기 좋은 영역:
-
-- error message와 CLI output 개선
-- test가 부족한 code path의 test 작성
-- 문서 개선
-
-## Community
-
-- **Bug Reports**: [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-- **Feature Suggestions**: [GitHub Discussions (Ideas)](https://github.com/alibaba/open-code-review/discussions/categories/ideas) 또는 [Feature Request Issue](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml)
-- **Questions & Help**: OpenCodeReview 사용과 관련한 질문은 [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions)에 올릴 수 있습니다.
-
-## License
-
-OpenCodeReview에 기여하면 해당 기여가 [Apache License 2.0](../../LICENSE)에 따라 license되는 것에 동의하는 것입니다.
+기여하면 해당 기여가 [Apache License 2.0](../../LICENSE)에 따라 라이선스된다는 데 동의하는 것으로 간주됩니다.

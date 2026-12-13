@@ -9,6 +9,8 @@ sidebar:
 中端到端运行 OCR：评审 diff、分类发现，并修复值得采纳的问题。该集成是一个
 复制即用的 skill——它不安装 hooks、不添加必需的指令文件，也不改变仓库行为。
 
+> 远程安装命令与发布包来自上游 Alibaba 项目。使用本 fork 时，请从源码构建 `ocr`，并将 `dist/opencodereview` 放入 `PATH`；本仓库中的插件与技能文件可直接使用。
+
 ## 仓库里有什么
 
 工作流位于与 agent 无关的 skill 中：

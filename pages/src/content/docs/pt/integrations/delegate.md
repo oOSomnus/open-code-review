@@ -8,6 +8,8 @@ O OCR cuida da engenharia determinística (seleção de arquivos, resolução de
 enquanto o agente hospedeiro faz a revisão de código em si usando o próprio
 LLM. Nenhum endpoint de LLM é necessário do lado do OCR.
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## Quando usar o modo de delegação {#when-to-use-delegation-mode}
 
 O modo de delegação foi pensado para agentes de código com IA baseados em assinatura,

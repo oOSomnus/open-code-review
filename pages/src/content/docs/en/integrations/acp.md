@@ -6,6 +6,8 @@ sidebar:
 
 **Experimental feature:** The ACP adapter is currently unstable and is only supported when compiled locally from source. Update the source and rebuild when upgrading.
 
+This page is part of the `oOSomnus/open-code-review` fork. The adapter builds against a local `ocr` checkout and is not published as a release artifact.
+
 ## Prerequisites {#prerequisites}
 
 - Install the [OCR CLI](../../installation/), configure the [review model](../../configuration/), and check the connection with `ocr llm test`.

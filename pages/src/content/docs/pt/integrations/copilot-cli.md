@@ -12,6 +12,8 @@ valem a pena adotar. A integração é uma skill de copiar e usar: não instala
 hooks, não adiciona instruções obrigatórias e não muda nenhum comportamento
 do repositório.
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## O que vem no repositório {#what-ships-in-the-repo}
 
 O fluxo fica na skill independente de agente em

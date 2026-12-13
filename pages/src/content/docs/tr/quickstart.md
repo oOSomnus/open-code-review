@@ -9,20 +9,28 @@ sidebar:
 ## Ön koşullar {#prerequisites}
 
 - **Git ≥ 2.41**
-- **Node.js ≥ 18**
-- **LLM API anahtarı** ([görev devri modunda](../integrations/delegate/) gerekmez)
+- **Go ≥ 1.26.10**, bu forklu kaynaktan derlemek için.
+- **Bir LLM API anahtarı veya mevcut bir Pi oturumu** — [Görev devri modunu](../integrations/delegate/) kullanmıyorsanız gerekir; o modda modeli ana ajan sağlar.
+
+Node.js ve npm yerleşik sağlayıcılar için gerekmez. Yalnızca isteğe bağlı Pi arka ucu için gerekir.
 
 ## Adım 1 — CLI'yi yükleyin {#step-1-install-the-cli}
 
+Bu fork npm'de yayımlanmaz. Kaynaktan derleyin:
+
 ```bash
-npm install -g @alibaba-group/open-code-review
+git clone https://github.com/oOSomnus/open-code-review.git
+cd open-code-review
+make build
+mkdir -p "$HOME/.local/bin"
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
 ```bash
-ocr version
+ocr --version
 ```
 
-> Diğer yöntemler için [Yükleme](../installation/) sayfasına bakın.
+> Windows derlemesi, güncelleme adımları ve farklı bir derleme yükleyen Alibaba üst dağıtım kanalları için [Yükleme](../installation/) sayfasına bakın.
 
 ## Adım 2 — Bir LLM yapılandırın {#step-2-configure-an-llm}
 
@@ -63,13 +71,13 @@ Herhangi bir Git deposuna geçip çalıştırın:
 ```bash
 cd path/to/your-repo
 
-# Çalışma alanı — hazırlanmış, hazırlanmamış ve izlenmeyen değişiklikler (varsayılan)
+# Workspace mode — reviews staged + unstaged + untracked changes (default)
 ocr review
 
-# Dal aralığı — feature-branch dalının main'den ayrıldıktan sonraki değişiklikleri (merge-base)
+# Branch range — reviews feature-branch's changes since it diverged from main (merge-base mode)
 ocr review --from main --to feature-branch
 
-# Tek commit — commit'in getirdiği fark
+# Single commit — reviews the diff that commit introduced
 ocr review --commit abc123
 ```
 
@@ -78,9 +86,13 @@ ocr review --commit abc123
 ### Önce nelerin inceleneceğini görmek ister misiniz? {#want-to-see-what-would-be-reviewed-first}
 
 ```bash
-ocr review --preview              # çalışma alanı
+ocr review --preview              # workspace
 ocr review -c abc123 --preview    # commit
 ```
+
+### Terminal arayüzünü mü tercih ediyorsunuz? {#prefer-a-terminal-ui}
+
+`ocr tui`, Review changes, Scan files, Sessions, Reports ve Providers & models girişlerini tek ekranda sunan etkileşimli bir çalışma tezgâhı açar. `ocr` tek başına, bağımsız değişken ve seçenek olmadan çalıştırıldığında ve hem girdi hem çıktı terminal olduğunda aynı çalışma tezgâhı açılır; yeniden yönlendirilen akışlar bunun yerine yardım yazdırır. Betikler `ocr review` ve `ocr scan` komutlarını açıkça çağırmaya devam etmelidir. Tuşlar ve davranış için [CLI başvurusuna](../cli-reference/#ocr-tui) bakın.
 
 ### Sistemler için JSON çıktısı {#json-output-for-systems}
 

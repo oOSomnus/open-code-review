@@ -4,163 +4,61 @@ sidebar:
   order: 4
 ---
 
-`ocr` CLI をインストールするには、サポートされた 5 つの方法があります。
+このフォークはソースからビルドします。npm パッケージ、Homebrew formula、インストールスクリプト、GitHub Release、公開されているエディタ拡張は Alibaba のアップストリームプロジェクトに属しており、このフォークのコードを含みません。下の[アップストリームの配布](#upstream-distribution-alibaba)セクションでは、そのビルドを希望する読者向けにこれらを説明します。
 
-## NPM（推奨）
+## ソースからビルドする（フォーク） {#build-from-source-fork}
 
-#### インストール
+### 前提条件 {#prerequisites}
 
-```bash
-npm install -g @alibaba-group/open-code-review
-```
+- `oOSomnus/open-code-review` へのアクセス（pull できる clone 経由）。
+- [Go ≥ 1.26.10](https://go.dev/dl/)
+- [Git 2.41+](https://git-scm.com/)
+- Unix では [Make](https://www.gnu.org/software/make/)。Windows では `go` で直接ビルドします。
 
-特定のバージョンに固定：
+CLI をビルドするのに Node.js と npm は不要です。必要なのは、オプションの Pi モデルバックエンドまたはドキュメントサイトを使う場合だけです。
 
-```bash
-npm install -g @alibaba-group/open-code-review@<version>
-```
-
-#### 更新
-
-NPM 経由でインストールした場合、`ocr` はデフォルトで自動的に最新の状態を保ちます
-（静的バイナリはこのメカニズムの対象外です）。`ocr` を実行するたびに、wrapper は
-バックグラウンドで registry の最新バージョンを静かにチェックし、更新が見つかると
-今回のレビューに影響を与えることなく自動的にアップグレードします。チェックの間には
-18 分のクールダウンがあり、`OCR_UPDATE_INTERVAL`（分）で調整できます。
-
-自動更新をオフにするには、`OCR_NO_UPDATE` に空でない任意の値を設定します。
+### ビルド {#build}
 
 ```bash
-export OCR_NO_UPDATE=1
+git clone https://github.com/oOSomnus/open-code-review.git
+cd open-code-review
+make build
 ```
 
-#### アンインストール
+`make build` は `dist/opencodereview`（Windows では `dist/opencodereview.exe`）を書き出します。
+
+### インストール {#install}
+
+ビルドしたバイナリを `ocr` として `PATH` に配置します:
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review
+mkdir -p "$HOME/.local/bin"
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-## Homebrew（macOS / Linux）
-
-```bash
-brew install open-code-review
-```
-
-この formula はソースからビルドして `ocr` バイナリをインストールします。
-
-後でアップグレードするには：
-
-```bash
-brew upgrade open-code-review
-```
-
-## インストールスクリプト（curl | sh）
-
-GitHub Release バイナリのダウンロード（検証付き）をラップした便利なインストーラーです——CI のベース
-イメージやヘッドレス環境に適しています。
-
-```bash
-curl -fsSL https://open-codereview.ai/install.sh | sh
-```
-
-3 つの環境変数を認識します。
-
-| 変数 | デフォルト値 | 用途 |
-|---|---|---|
-| `OCR_INSTALL_DIR` | `/usr/local/bin` | `ocr` バイナリを配置する場所。 |
-| `OCR_VERSION` | 最新 release | 特定の release tag に固定します（例：`v1.2.3`）。 |
-| `OCR_GITHUB_MIRROR` | （未設定） | GitHub ミラードメイン経由でリリースバイナリとそのチェックサムをダウンロードします（例：`gh-proxy.com`）。 |
-
-このスクリプトは `darwin` と `linux` の `amd64` / `arm64` をサポートします。
-
-#### GitHub ミラーを使用する
-
-一部の地域では GitHub へのネットワークアクセスが遅いため、`OCR_GITHUB_MIRROR` にミラードメインを設定すると、リリースバイナリとそのチェックサムをミラー経由でダウンロードできます：
-
-```bash
-export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
-```
-
-値はスキームや末尾スラッシュを含まないベアドメインである必要があります（`https://gh-proxy.com/` ではなく `gh-proxy.com`）。これは*パスプレフィックス*ミラーとして使用されます。バイナリは
-`https://<ミラー>/github.com/alibaba/open-code-review/releases/download/<バージョン>/…`
-から取得されます。ドメイン置換型ミラー（例：`github.com` を `hub.example.org` に書き換えるもの）はこの形式に一致しません——パスプレフィックス型のミラーを使用してください。
-
-ミラーはリリースバイナリとその `sha256sum.txt` チェックサムの両方をカバーします。バージョン解決（`OCR_VERSION` が未設定の場合）は引き続きミラーではなく GitHub API を直接呼び出します。バージョン解決を完全にスキップするには、バージョンを固定してください：
-
-```bash
-export OCR_VERSION='v1.2.3'
-```
-
-> **セキュリティ上の注意：** ミラーは第三者のサービスであるため、`OCR_GITHUB_MIRROR` を設定するとバイナリとその `sha256sum.txt` の両方がミラーからダウンロードされます。つまり、悪意のあるミラーは改ざんされたバイナリと一致するチェックサムを同時に配布できます。そのため、ミラーモードでは完全性の保証はありません。ミラーを信頼できない場合は、[releases ページ](https://github.com/alibaba/open-code-review/releases) のアップストリームの `sha256sum.txt` と照合して検証してください。
-
-Windows（PowerShell 5.1+）では、代わりに PowerShell インストーラーを使用してください：
+`~/.local/bin` がまだ `PATH` にない場合は、シェルのプロファイルに追加してください。Windows では:
 
 ```powershell
-irm https://open-codereview.ai/install.ps1 | iex
+go build -o ocr.exe ./cmd/opencodereview
 ```
 
-同じ `OCR_INSTALL_DIR`、`OCR_VERSION`、`OCR_GITHUB_MIRROR` を認識します
-（`$env:OCR_INSTALL_DIR` / `$env:OCR_VERSION` /
-`$env:OCR_GITHUB_MIRROR` で設定）。デフォルトのインストール先は
-`%LOCALAPPDATA%\Programs\ocr` です。
+その後、`ocr.exe` を `PATH` 上のディレクトリに移動します。
 
-## GitHub Release バイナリ
+### 更新 {#update}
 
-Node.js をインストールしたくない場合は、
-[releases ページ](https://github.com/alibaba/open-code-review/releases) から
-静的バイナリを直接取得できます。
+フォークの `main` に戻り、更新して再ビルドし、バイナリを置き換えます:
 
 ```bash
-# macOS (Apple Silicon)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# macOS (Intel)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux x86_64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux ARM64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Windows (AMD64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-amd64.exe
-
-# Windows (ARM64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-arm64.exe
+git switch main
+git fetch origin
+git pull --ff-only
+make build
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-各 release では、バイナリの隣に `sha256sum.txt` も公開されており、完全性を検証できます。
+`git pull --ff-only` が失敗する場合、ローカルの `main` が分岐しています。再ビルドの前に状態を確認し、ブランチの状態を解消してください。レビューしていない作業を reset しないでください。
 
-```bash
-curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
-shasum -a 256 -c sha256sum.txt --ignore-missing
-```
-
-## ソースからビルドする
-
-OCR 自体を変更する場合、またはプリコンパイル済みバイナリのないプラットフォームで実行する場合にのみ、この方法が必要です。
-
-#### 前提条件
-
-- [Go ≥ 1.26.10](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
-
-#### ビルド
-
-```bash
-git clone https://github.com/alibaba/open-code-review.git
-cd open-code-review
-make build              # dist/opencodereview を生成（Windows では dist/opencodereview.exe）
-sudo cp dist/opencodereview /usr/local/bin/ocr
-```
-
-#### 他のプラットフォーム向けにビルドする
+### 他のプラットフォーム向けにビルドする {#build-for-another-platform}
 
 ```bash
 make build-linux-amd64
@@ -169,39 +67,123 @@ make build-darwin-amd64
 make build-darwin-arm64
 make build-windows-amd64   # Windows (x86_64)
 make build-windows-arm64   # Windows (ARM64)
-make build-all          # 6 つすべてを一括ビルド
-make sha256sum          # sha256sum.txt も生成
+make build-all             # all six at once
+make sha256sum             # also produce sha256sum.txt
 ```
 
-`make dist` は `clean → build-all → sha256sum` を実行し、バイナリの隣に
-`VERSION` ファイルを書き込みます——これはまさに release パイプラインが実行するステップです。
+`make dist` は `clean → build-all → sha256sum` を実行し、バイナリの隣に `VERSION` ファイルを書き出します。
 
-#### テストの実行
+### テストを実行する {#run-tests}
 
 ```bash
-make test               # LC_ALL=C go test -v -race -count=1 ./...
+make test               # LC_ALL=C go test -v -race -count=1
 ```
 
-## インストールの検証
+## アップストリームの配布（Alibaba） {#upstream-distribution-alibaba}
 
-バイナリがどこから来たものであっても：
+このセクションのどの方法も、このフォークをインストールするものではありません。これらのチャネルは Alibaba のアップストリームプロジェクトをダウンロードまたはビルドするため、このリポジトリではなく、そのバージョン、デフォルト、更新動作、署名が適用されます。
+
+### NPM {#npm}
 
 ```bash
-ocr version             # バージョン + git commit + ビルド日時を出力
-ocr --help              # トップレベルの使い方
-ocr review --help       # review コマンドの完全な引数リスト
+npm install -g @alibaba-group/open-code-review
 ```
 
-"command not found" エラーが出る場合は、インストール先が `$PATH` 上にあることを確認してください。
+ラッパーはバックグラウンドで npm registry を確認し、デフォルトで自身を更新します。確認間隔には 18 分のクールダウンがあります。`OCR_UPDATE_INTERVAL`（分）で調整するか、次のように無効化します:
 
 ```bash
-which ocr
-echo $PATH
+export OCR_NO_UPDATE=1
 ```
 
-## シェル補完を有効にする（任意）
+アップストリームパッケージを削除するには:
 
-`ocr` は bash、zsh、fish、PowerShell の Tab 補完に対応しています。
+```bash
+npm uninstall -g @alibaba-group/open-code-review
+```
+
+### Homebrew（macOS / Linux） {#homebrew-macos-linux}
+
+```bash
+brew install open-code-review
+brew upgrade open-code-review
+```
+
+### インストールスクリプト（curl | sh） {#install-script-curl-sh}
+
+```bash
+curl -fsSL https://open-codereview.ai/install.sh | sh
+```
+
+このスクリプトは、アップストリームの GitHub Release バイナリのダウンロードをチェックサム検証付きでラップします。3 つの環境変数を認識します:
+
+| 変数 | デフォルト | 目的 |
+|---|---|---|
+| `OCR_INSTALL_DIR` | `/usr/local/bin` | バイナリの配置先。 |
+| `OCR_VERSION` | 最新のアップストリームリリース | アップストリームのリリースタグを固定（例: `v1.2.3`）。 |
+| `OCR_GITHUB_MIRROR` | *(未設定)* | GitHub ミラードメイン経由でバイナリとチェックサムをダウンロード（例: `gh-proxy.com`）。 |
+
+このアップストリームスクリプトは `amd64` / `arm64` の `darwin` と `linux` をサポートします。Windows では、アップストリームの PowerShell インストーラーを使います:
+
+```powershell
+irm https://open-codereview.ai/install.ps1 | iex
+```
+
+同じ変数を `$env:OCR_INSTALL_DIR`、`$env:OCR_VERSION`、`$env:OCR_GITHUB_MIRROR` で認識します。デフォルトの配置先は `%LOCALAPPDATA%\Programs\ocr` です。
+
+#### GitHub ミラーを使用する {#using-a-github-mirror}
+
+ミラードメインを使うと、GitHub が遅い環境でアップストリームのインストーラーがリリースバイナリとチェックサムを取得できます:
+
+```bash
+export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
+```
+
+値はスキームなし、末尾スラッシュなしのドメイン名です。パスプレフィックス型のミラーであるため、バイナリは `https://<mirror>/github.com/alibaba/open-code-review/releases/download/<version>/…` から取得されます。ドメイン置換型のミラーは該当しません。バージョン解決は引き続き GitHub API を直接呼びます。`OCR_VERSION` を固定するとこれを省略できます。
+
+> **セキュリティ上の注意:** ミラーは第三者サービスです。ミラーモードではバイナリとその `sha256sum.txt` の両方がそのサービスから提供されるため、悪意あるミラーは一致するチェックサム付きの改ざんされたバイナリを配信できます。ミラーを信頼できない場合は、[releases ページ](https://github.com/alibaba/open-code-review/releases) のアップストリーム `sha256sum.txt` と照合して検証してください。
+
+### GitHub Release バイナリ {#github-release-binary}
+
+アップストリームプロジェクトは macOS、Linux、Windows 向けの静的バイナリを公開しています:
+
+```bash
+# macOS (Apple Silicon)
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+
+# Linux x86_64
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+```
+
+各リリースでは `sha256sum.txt` も公開されます:
+
+```bash
+curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
+shasum -a 256 -c sha256sum.txt --ignore-missing
+```
+
+Windows 向けアセットは、URL の `opencodereview-windows-amd64.exe` または `opencodereview-windows-arm64.exe` に置き換えてください。
+
+## インストールの検証 {#verifying-the-install}
+
+```bash
+ocr --version                         # version, commit, platform, build date
+ocr version                           # also prints the upstream repository URL
+which ocr                             # the binary your shell resolves
+```
+
+`ocr version` はプロジェクトの出自の記録として `https://github.com/alibaba/open-code-review` を出力します。どのバイナリをインストールしたかを証明するものではありません。それには `ocr --version` のビルド日と commit を使ってください。
+
+「command not found」と表示される場合は、インストールディレクトリが `PATH` 上にあることを確認してください:
+
+```bash
+echo "$PATH"
+```
+
+## シェル補完を有効にする（任意） {#enable-shell-completion-optional}
+
+`ocr` は bash、zsh、fish、PowerShell のタブ補完をサポートします。
 
 ```bash
 # bash
@@ -211,25 +193,28 @@ source <(ocr completion bash)
 ocr completion zsh > "${fpath[1]}/_ocr"
 ```
 
-fish、PowerShell、および永続化の詳しい設定方法は [CLI リファレンス](./cli-reference.md#ocr-completion) を参照してください。
+fish、PowerShell、永続設定の手順は [CLI リファレンス](../cli-reference/#ocr-completion) を参照してください。
 
+## OCR が状態を保存する場所 {#where-ocr-stores-state}
 
-## OCR が状態を保存する場所
+`OCR_HOME` が未設定または空の場合、CLI は `~/.opencodereview` を使います。別のディレクトリを使うには、OCR の実行前に `OCR_HOME` を絶対パスに設定します。macOS または Linux:
 
-`OCR_HOME` が未設定または空の場合、CLI は `~/.opencodereview` を使用します。別のディレクトリを使うには、OCR の起動前に `OCR_HOME` に絶対パスを設定してください。macOS や Linux では、たとえば `export OCR_HOME=/data/ocr` を実行します。表の `<storage>` は選択した CLI の保存先です。npm の更新状態とプロジェクトルールの保存場所は変わりません。
+```bash
+export OCR_HOME=/data/ocr
+```
 
-既存のデータは自動で移行されません。引き続き使うには、切り替え前に設定とセッションを新しいディレクトリにコピーしてください。
+既存のデータは自動移行されません。切り替える前に設定とセッションをコピーしてください。
 
-| パス | 保存内容 |
+| パス | 内容 |
 |---|---|
-| `<storage>/config.json` | LLM エンドポイント、言語、テレメトリ設定（`ocr config set` で管理）。 |
-| `<storage>/rule.json` | オプションのグローバルレビュールール。 |
-| `<storage>/sessions/<encoded-repo-path>/<session-id>.jsonl` | レビューセッションごとのストリーミング JSONL トランスクリプト。`ocr viewer` で使用します。 |
-| `~/.opencodereview/{last-update-check,update.lock,update-available}` | NPM wrapper のバックグラウンド更新チェックの状態。wrapper はより新しい release があるかをポーリングし（デフォルトで約 18 分ごと）、アップグレードの案内を表示します。`OCR_NO_UPDATE=1` で無効化するか、`OCR_UPDATE_INTERVAL`（分）で間隔を調整します。静的バイナリはこれらのファイルを書き込みません。 |
-| `<repo>/.opencodereview/rule.json` | オプションのプロジェクトレベルのレビュールール——安全にコミットできます。 |
+| `<storage>/config.json` | LLM エンドポイント、言語、テレメトリ設定（`ocr config set` が管理）。 |
+| `<storage>/rule.json` | 任意のグローバルレビュールール。 |
+| `<storage>/sessions/<encoded-repo-path>/<session-id>.jsonl` | すべてのレビューセッションのストリーミング JSONL トランスクリプト（`ocr viewer` が使用）。 |
+| `~/.opencodereview/{last-update-check,update.lock,update-available}` | アップストリームの npm ラッパーが書き込む更新確認の状態。静的バイナリは書き込みません。 |
+| `<repo>/.opencodereview/rule.json` | 任意のプロジェクト単位レビュールール — コミットしても安全です。 |
 
-## 関連項目
+## 関連項目 {#see-also}
 
-- [クイックスタート](../quickstart/)——LLM を設定して初回のレビューを完了します。
-- [設定](../configuration/)——OCR が受け入れる各環境変数と config key。
-- [コントリビュート](../contributing/)——ソースからビルドし、テストを実行して開発に参加します。
+- [クイックスタート](../quickstart/) — モデルを設定し、初回のレビューを実行します。
+- [設定](../configuration/) — OCR が認識するすべての環境変数と設定 key。
+- [コントリビュート](../contributing/) — このフォークのビルド、テスト、変更の送信。

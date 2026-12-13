@@ -3,7 +3,7 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { LanguageProvider } from '../i18n';
 import HeroSection from './HeroSection';
@@ -22,12 +22,25 @@ function renderHero() {
 // the test leans on the accessibility wiring instead of a test-only hook.
 const panel = () => document.getElementById('install-more-panel');
 const trigger = () => screen.getByRole('button', { name: /More|Windows/i });
+const openUpstream = async (user: UserEvent) => {
+  await user.click(screen.getByText('Upstream installation options'));
+};
 
 describe('HeroSection install channels', () => {
-  it('starts on the first channel with the panel closed', () => {
+  it('leads with the source build and keeps upstream packages collapsed', () => {
     renderHero();
-    expect(screen.getByText('npm i -g @alibaba-group/open-code-review')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Build this fork from source' }))
+      .toHaveAttribute('href', '/docs/installation');
+    expect(document.querySelector('details')?.open).toBe(false);
+    expect(screen.getByText('These commands install the Alibaba upstream build, not this fork.')).toBeTruthy();
     expect(panel()).toBeNull();
+  });
+
+  it('shows the upstream channels from the collapsed options', async () => {
+    const user = userEvent.setup();
+    renderHero();
+    await openUpstream(user);
+    expect(screen.getByText('npm i -g @alibaba-group/open-code-review')).toBeTruthy();
   });
 
   it('shows and copies the agent command independently of the selected CLI channel', async () => {
@@ -36,10 +49,10 @@ describe('HeroSection install channels', () => {
     vi.stubGlobal('isSecureContext', true);
     try {
       renderHero();
+      await openUpstream(user);
       await user.click(screen.getByRole('button', { name: 'Homebrew' }));
 
       const agent = within(screen.getByRole('region', { name: 'Add to your agent' }));
-      expect(agent.getByRole('link', { name: 'Add to your agent' })).toHaveAttribute('href', '/docs/agent-skill');
       expect(agent.getByText(command)).toBeVisible();
       await user.click(agent.getByRole('button', { name: `Copy: ${command}` }));
       expect(await navigator.clipboard.readText()).toBe(command);
@@ -53,8 +66,8 @@ describe('HeroSection install channels', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     vi.stubGlobal('isSecureContext', true);
     try {
-      userEvent.setup();
       renderHero();
+      fireEvent.click(screen.getByText('Upstream installation options'));
       const status = screen.getByRole('status');
       expect(status).toBeEmptyDOMElement();
 
@@ -96,6 +109,7 @@ describe('HeroSection install channels', () => {
       else write.mockRejectedValueOnce(new Error('Permission denied'));
 
       renderHero();
+      await openUpstream(user);
       await user.click(screen.getByRole('button', { name: /^Copy: npm / }));
       await user.click(screen.getByRole('button', { name: /^Copy: npx / }));
       const latestNotice = within(screen.getByRole('status')).getByText(expected);
@@ -118,6 +132,7 @@ describe('HeroSection install channels', () => {
         deny = () => reject(new Error('Late denial'));
       }));
       const hero = renderHero();
+      await openUpstream(user);
       await user.click(screen.getByRole('button', { name: /^Copy: npm / }));
       hero.unmount();
       const createElement = vi.spyOn(document, 'createElement');
@@ -132,6 +147,7 @@ describe('HeroSection install channels', () => {
   it('picking an overflow channel swaps the command and closes the panel', async () => {
     const user = userEvent.setup();
     renderHero();
+    await openUpstream(user);
 
     await user.click(trigger());
     expect(panel()).not.toBeNull();
@@ -145,6 +161,7 @@ describe('HeroSection install channels', () => {
   it('closes when a primary tab is clicked', async () => {
     const user = userEvent.setup();
     renderHero();
+    await openUpstream(user);
 
     await user.click(trigger());
     await user.click(screen.getByRole('button', { name: /Homebrew/i }));
@@ -158,6 +175,7 @@ describe('HeroSection install channels', () => {
   it('closes when a primary tab is activated by keyboard', async () => {
     const user = userEvent.setup();
     renderHero();
+    await openUpstream(user);
 
     await user.click(trigger());
     screen.getByRole('button', { name: /Homebrew/i }).focus();
@@ -170,6 +188,7 @@ describe('HeroSection install channels', () => {
   it('closes on Escape and on an outside click', async () => {
     const user = userEvent.setup();
     renderHero();
+    await openUpstream(user);
 
     await user.click(trigger());
     await user.keyboard('{Escape}');
@@ -183,6 +202,7 @@ describe('HeroSection install channels', () => {
   it('reflects the selected overflow channel on the trigger', async () => {
     const user = userEvent.setup();
     renderHero();
+    await openUpstream(user);
     expect(screen.getByRole('button', { name: /^More$/i })).toBeTruthy();
 
     await user.click(trigger());

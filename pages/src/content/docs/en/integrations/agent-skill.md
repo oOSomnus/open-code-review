@@ -8,10 +8,12 @@ Register OCR as a callable skill so an agent framework can invoke it
 with the right flags and finding-verification workflow — without
 you re-deriving any of that on the calling side.
 
+> The manifest below is the version in this fork. Remote install commands such as `npx skills add alibaba/open-code-review` fetch the upstream project; build `ocr` from this checkout and install the skill from the local `skills/` directory when you need this fork's code.
+
 ## What ships in the repo
 
 The repo ships a SKILL manifest at
-[`skills/open-code-review/SKILL.md`](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md).
+[`skills/open-code-review/SKILL.md`](https://github.com/oOSomnus/open-code-review/blob/main/skills/open-code-review/SKILL.md).
 It defines how to invoke OCR, verify its findings, report uncertainty,
 and apply fixes when requested. The skill directory also includes the
 GitHub PR review helper; install the whole directory, not just SKILL.md.
@@ -27,7 +29,7 @@ npx skills add alibaba/open-code-review --skill open-code-review
 ```
 
 This installs the skill directory from the
-[skills registry](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md)
+[skills registry](https://github.com/oOSomnus/open-code-review/blob/main/skills/open-code-review/SKILL.md)
 and drops it into the project so any coding agent that respects the
 skills convention picks it up on the next invocation. Re-run the
 command to update the skill to the latest version.
@@ -99,7 +101,7 @@ itself executes the steps. End-to-end, a single `/open-code-review`
 
 The full prompt — including verification requirements, reporting, PR-mode restrictions,
 and gotchas — lives in
-[`skills/open-code-review/SKILL.md`](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md).
+[`skills/open-code-review/SKILL.md`](https://github.com/oOSomnus/open-code-review/blob/main/skills/open-code-review/SKILL.md).
 Edit your local copy if you want to tighten any of the above (e.g.,
 flip the default to always-ask before fixing).
 

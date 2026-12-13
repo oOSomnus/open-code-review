@@ -2,6 +2,8 @@
 
 Independent ACP (Agent Client Protocol) adapter for OpenCodeReview CLI.
 
+This directory is part of the `oOSomnus/open-code-review` fork. It builds against a local `ocr` checkout and is not distributed as a released binary; point the adapter at the binary you built with `--ocr-binary`.
+
 ## Status
 
 The ACP adapter is experimental and currently unstable. It is available only

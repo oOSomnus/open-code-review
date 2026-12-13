@@ -124,6 +124,19 @@ const HighlightsSection: React.FC = () => {
           width: '100%',
           maxWidth: 1200,
           display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 24,
+        }}
+      >
+      <p style={{ margin: 0, maxWidth: 900, textAlign: 'center', fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+        {t('highlights.upstreamNote')}
+      </p>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 1200,
+          display: 'flex',
           justifyContent: isMobile ? 'center' : 'space-between',
           alignItems: 'flex-start',
           flexWrap: 'wrap',
@@ -190,6 +203,7 @@ const HighlightsSection: React.FC = () => {
             </div>
           </div>
         ))}
+      </div>
       </div>
     </section>
   );

@@ -1,95 +1,82 @@
-# OpenCodeReview'a katkıda bulunma
+# Open Code Review'a katkıda bulunma
 
-OpenCodeReview'a katkıda bulunmak istediğiniz için teşekkür ederiz. İster bir yazım hatasını düzeltin, ister bir hata bildirin, ister yeni bir özellik geliştirin; her katkı değerlidir.
+Bu depo, [alibaba/open-code-review](https://github.com/alibaba/open-code-review) deposunun kişisel bir fork'udur. Geliştirme, issue'lar ve pull request'ler burada, `oOSomnus/open-code-review` deposunda yapılır. Alibaba deposu, bu fork'un senkronize ettiği upstream kaynaktır; katkı hedefi değildir.
 
 [English](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語版](CONTRIBUTING.ja-JP.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | Türkçe | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
 
+## Başlamadan önce
+
+Bu fork, bakımcı ekibi olan açık bir katkı ortamı değildir. Yazma erişimi yalnızca sahibin verdiği kişilerle sınırlıdır ve değişiklikleri sahip inceler ve birleştirir. Erişiminiz yoksa ancak bir sorun bildirmek veya değişiklik önermek istiyorsanız, bu depoda issues etkinse bir issue açın ya da zaten paylaştığınız bir kanaldan sahiple iletişime geçin. Bildirimi upstream'de açmayın: Alibaba bakımcıları bu fork'un sorunlarını izlemez.
+
+Upstream deposunu okumak, klonlamak veya indirmek sorun değildir. Ona dal, issue veya pull request göndermek bu iş akışının parçası değildir.
+
 ## Davranış kuralları
 
-Bu projeye katılarak herkesin birbirine saygı gösterdiği ve kendini dışlanmış hissetmediği bir ortamı korumayı kabul edersiniz. Tüm iletişiminizde nazik ve yapıcı olun.
+Katılım, saygılı ve taciz içermeyen bir ortam gerektirir. İnsanları değil, kodu eleştirin. Bkz. [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md).
 
-## Nasıl katkıda bulunabilirsiniz?
-
-Katkıda bulunmanın kod yazmak dışında da pek çok yolu var:
-
-- **Hata bildirin.** Çalışmayan bir şey mi buldunuz? Hatayı yeniden oluşturma adımlarını içeren bir kayıt (issue) açın.
-- **Özellik önerin.** Bir iyileştirme fikriniz varsa [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions/categories/ideas) üzerinden tartışma başlatabilir veya [özellik isteği](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml) açabilirsiniz.
-- **Belgeleri iyileştirin.** Yazım hatalarını düzeltin, belirsiz anlatımları netleştirin veya örnek ekleyin. Sorunları [belge sorunu bildirerek](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml) de iletebilirsiniz.
-- **Pull request'leri (PR) inceleyin.** Diğer katkıda bulunanların kodunu incelememize yardımcı olun.
-- **Kod yazın.** Hataları düzeltin, özellik ekleyin veya performansı artırın.
-
-## Başlarken
+## Geliştirme kurulumu
 
 ### Ön koşullar
 
-- [Go 1.26.10 veya üstü](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
+- [Go 1.26.10+](https://go.dev/dl/)
+- [Git 2.41+](https://git-scm.com/)
+- [Make](https://www.gnu.org/software/make/) Unix'te; Windows'ta Make yoksa `go` komutlarını doğrudan kullanın.
 
-### Kurulum
+`pages/` altındaki web sitesi ayrıca Node.js 24 LTS ve npm gerektirir. CLI'nin kendisi, isteğe bağlı Pi model arka ucunu kullanmadığınız sürece Node.js gerektirmez.
+
+### Kaynağı edinme
 
 ```bash
-# 1. GitHub'da depoyu kendi hesabınıza çatallayın (fork).
-
-# 2. <your-username> yerine kullanıcı adınızı yazarak çatalınızı klonlayın.
-git clone https://github.com/<your-username>/open-code-review.git
+git clone https://github.com/oOSomnus/open-code-review.git
 cd open-code-review
-
-# 3. Ana depodaki güncellemeleri alabilmek için upstream uzak deposunu ekleyin.
-git remote add upstream https://github.com/alibaba/open-code-review.git
-
-# 4. Projeyi derleyin.
 make build
-
-# 5. Testleri çalıştırın.
 make test
 ```
 
-Tüm adımlar başarılıysa katkıda bulunmaya hazırsınız.
-
-> **Not:** `upstream` katkıda bulunanlar için salt okunurdur. Ana depodaki güncel değişiklikleri buradan alabilirsiniz, ancak bu depoya doğrudan gönderim yapamazsınız. Commit'lerinizi kendi çatalınıza (`origin`) gönderin ve bir PR açın.
+`make build`, `dist/opencodereview` dosyasını üretir (Windows'ta `dist/opencodereview.exe`). Fork npm paketi yayımlamaz, bu nedenle kendi yerel kopyanızı test etmeniz gerektiğinde upstream npm paketini kurmayın.
 
 ### Satır sonları
 
-Proje, `.gitattributes` aracılığıyla LF satır sonlarını zorunlu kılar. Git'i satır sonlarını otomatik olarak dönüştürecek şekilde ayarlayın:
+Depo LF satır sonlarını zorunlu kılar. Git'i commit sırasında normalleştirecek şekilde ayarlayın:
 
 ```bash
 git config core.autocrlf input
 ```
 
-Böylece CRLF satır sonları commit sırasında LF'ye dönüştürülür ve CI'da satır sonlarından kaynaklanan sorunlar önlenir.
+Bir değişiklik CRLF getiriyorsa `git add --renormalize .` komutunu çalıştırın ve sonucu commit'leyin.
 
-## Geliştirme iş akışı
+## Günlük geliştirme
 
-### Dal oluşturma
+### Dallanma
 
-Çalışmanız için `main` dalından yeni bir dal oluşturun:
+Her değişikliğe upstream'den değil, fork'un `main` dalından başlayın:
 
 ```bash
-git checkout main
-git pull upstream main
-git checkout -b feat/your-feature-name
+git fetch origin
+git switch -c feat/your-feature-name origin/main
 ```
 
-Değişikliğin türünü dal adının önekiyle belirtin:
+Çalışma dallarını `origin`'e gönderin ve tabanı `oOSomnus/open-code-review:main` olan pull request'ler açın.
 
-| Önek | Kullanım amacı |
+Önekler değişikliğin türünü belirtir ve bir CI kapısı değil, bir gelenektir:
+
+| Önek | Amaç |
 | --- | --- |
 | `feat/` | Yeni özellik |
 | `fix/` | Hata düzeltmesi |
-| `docs/` | Yalnızca belge değişiklikleri |
-| `refactor/` | Davranışı değiştirmeden kodu yeniden düzenleme |
+| `docs/` | Yalnızca dokümantasyon |
+| `refactor/` | Kod yeniden düzenleme (davranış değişikliği yok) |
 | `test/` | Test ekleme veya güncelleme |
-| `chore/` | Derleme, CI veya geliştirme araçlarıyla ilgili değişiklikler |
+| `chore/` | Derleme, CI veya araç değişiklikleri |
 
 ### Commit mesajları
 
-[Conventional Commits](https://www.conventionalcommits.org/) biçimini kullanın:
+Commit mesajlarını İngilizce yazın. [Conventional Commits](https://www.conventionalcommits.org/) biçimi önerilir:
 
 ```
-<tür>(<kapsam>): <kısa özet>
+<type>(<scope>): <short summary>
 
-[isteğe bağlı açıklama]
+[optional body]
 ```
 
 Örnekler:
@@ -100,204 +87,153 @@ fix(llm): handle timeout errors in Anthropic API calls
 docs(README): update configuration examples
 ```
 
-`PR Commit Policy`, PR başlığını ve her commit mesajının tamamını (açıklama dâhil) büyük/küçük harf ayrımı yapmadan denetler. `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]` veya `[actions skip]` ifadelerini kullanmayın; `skip-checks: true` ya da `skip-checks:true` içeren bir satır da eklemeyin.
+`PR Commit Policy` pull request başlığını ve gövdesi dahil her commit mesajını denetler. `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` veya bir `skip-checks: true` satırı eklemeyin. Bir hatayı başlığı düzenleyerek ya da ilgili commit'leri yeniden yazarak düzeltin; sonraki temiz bir commit önceki ihlali ortadan kaldırmaz. Pull request açıklamaları denetlenmez.
 
-Bu denetim başarısız olursa PR başlığını düzenleyin veya çalıştığınız dalda ilgili commit mesajlarını yeniden yazın. Kurala uygun yeni bir commit eklemek önceki ihlalleri gidermez. PR açıklaması bu denetime tabi değildir; bu talimatlardan orada söz edebilirsiniz.
+### Doğrulama
+
+Değişiklikle eşleşen kontrolleri çalıştırın. Go kodu için:
+
+```bash
+make check   # license headers, English-only sources, go mod tidy, gofmt, go vet
+make test    # unit tests with the race detector
+make build
+```
+
+`make coverage`, CI'da kullanılan %90 toplam kapsam eşiğini uygular. Web sitesi için, `pages/` dizininden:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+Yalnızca dokümantasyon değişiklikleri Go CI işini çalıştırmaz, çünkü `ci.yml` Markdown yollarını yok sayar. Tetikleme yolları eşleştiğinde GitHub diğer iş akışlarını yine de çalıştırır; buna çeviri ve bağlantı kontrolleri de dahildir. İnceleme talep etmeden önce aşağıda listelenen ilgili yerel kontrolleri çalıştırın.
 
 ### Lisans başlıkları
 
-Her kaynak dosyasında (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) bir SPDX lisans başlığı bulunmalıdır. Yeni dosyalar oluşturduktan sonra şu komutu çalıştırın:
+Her kaynak dosya (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) bir SPDX başlığı gerektirir. Dosyaları oluşturduktan sonra şunu çalıştırın:
 
 ```bash
 make license-add
 ```
 
-Bu komut gerekli başlığı otomatik olarak ekler. Başlığı eksik dosyalar içeren PR'lar CI denetiminden geçmez.
+### Kod stili
 
-### Kod kalitesi
+- `make check` dosyaları yerinde biçimlendirir ve düzenler; önce ayrı biçimlendirme araçları çalıştırmayın.
+- Kaynak dosyalar İngilizce yazılır. `make english-check`, belgelenmiş muafiyet işaretleri dışındaki ASCII olmayan harfleri reddeder.
+- `internal/llm/providers.go` içindeki sağlayıcı ön ayarlarını değiştirdikten sonra `go generate ./internal/llm` komutunu çalıştırın ve üretilen iki dosyayı da commit'leyin.
+- Yalnızca kodun ifade edemediği kısıtlar hakkında yorum yapın. Değişikliği anlatmayın, upstream issue numaralarından alıntı yapmayın veya yer tutucu bırakmayın.
 
-Değişikliklerinizi göndermeden önce tüm denetimlerin başarılı olduğunu doğrulayın:
+### Testler
+
+Davranış değişiklikleri için test ekleyin. Bir hata düzeltmesi, düzeltmeden önce başarısız olan ve sonrasında geçen bir test gerektirir. `LC_ALL=C` ayarlandığından emin olmak için doğrudan `go test` yerine `make test` çalıştırın.
+
+## Fork'u upstream ile senkronize tutma
+
+Bu adımlar bakımcı işlemleridir. Upstream'den okur ve yalnızca bu fork'a yazar.
+
+### Tam senkronizasyon
 
 ```bash
-# Kodu biçimlendirin, statik denetimleri çalıştırın ve lisans başlıklarını doğrulayın.
-make check
-
-# Testleri veri yarışlarını algılama seçeneğiyle çalıştırın.
-make test
-
-# Projenin başarıyla derlendiğini doğrulayın.
-make build
+git status                     # start from a clean work tree
+git remote -v                  # origin must be oOSomnus/open-code-review
+git remote add upstream https://github.com/alibaba/open-code-review.git
 ```
 
-### Proje yapısı
+`git remote add` satırını yalnızca `upstream` adlı bir remote yoksa çalıştırın. Bir `upstream` remote'u varsa ancak Alibaba deposu dışında bir yeri gösteriyorsa durun ve bunu bilinçli olarak düzeltin; remote'ları körü körüne üzerine yazmayın.
 
-```
-├── acp/                  # CLI için ACP bağdaştırıcısı
-├── bin/                  # NPM sarmalayıcısı
-├── cmd/opencodereview/   # CLI giriş noktası
-├── docs/                 # README ve CONTRIBUTING çevirileri
-├── examples/             # CI/CD entegrasyon örnekleri
-├── extensions/           # Düzenleyici eklentileri (VS Code ve IDEA)
-├── imgs/                 # Logo, kıyaslama ve öne çıkan özelliklerin görselleri
-├── internal/
-│   ├── agent/            # İnceleme ajanının çalışma mantığı
-│   ├── chatgptauth/      # ChatGPT OAuth ve kimlik bilgileri yönetimi
-│   ├── config/           # Yapılandırma yönetimi
-│   ├── delegate/         # Görevlendirme modunun inceleme tanımları (LLM kullanmaz)
-│   ├── diff/             # Git farklarının ayrıştırılması
-│   ├── gitcmd/           # Git alt süreçlerini belirlenmiş sınırlar içinde çalıştırır
-│   ├── llm/              # LLM API istemcisi (Anthropic, Bedrock ve OpenAI)
-│   ├── llmloop/          # Her alt görev için ortak araç kullanım döngüsü
-│   ├── mcp/              # MCP sunucusu istemcisi ve araç bağdaştırıcısı
-│   ├── model/            # Veri modelleri
-│   ├── pathutil/         # Yolları standartlaştırma ve dizin sınırlarını denetleme
-│   ├── release/          # Sürüm dosyalarının URL adlandırma denetimleri
-│   ├── scan/             # Dosyanın tamamını kapsayan kod incelemesi (ocr scan)
-│   ├── session/          # İnceleme oturumlarının yönetimi
-│   ├── stdout/           # Değiştirilebilir standart çıktı yazıcısı
-│   ├── suggestdiff/      # Önerileri göstermek için satır düzeyinde farklar
-│   ├── telemetry/        # OpenTelemetry entegrasyonu
-│   ├── tool/             # Yerleşik araçlar (file_read, code_search vb.)
-│   └── viewer/           # Web arayüzünde oturum görüntüleyici
-├── npm/                  # Platforma özgü, isteğe bağlı ikili dosya paketleri
-├── pages/                # Projenin tanıtım sitesi
-├── plugins/              # Kodlama ajanları için eklentiler
-├── scripts/              # Kurulum, yayımlama ve denetim betikleri
-└── skills/               # Ajan becerilerinin bildirim dosyaları
+```bash
+git fetch origin
+git fetch --no-tags upstream
+git switch -c chore/sync-upstream-YYYY-MM-DD origin/main
+git rev-parse upstream/main
+git log --oneline origin/main..upstream/main
 ```
 
-## Yapay zekâ destekli geliştirme
+`git merge-base --is-ancestor upstream/main HEAD` başarılı olursa fork upstream `main` dalını zaten içeriyor demektir; boş bir pull request açmayın. Aksi halde birleştirin ve çakışmaları elle çözün:
 
-Geliştirme sırasında yapay zekâ kullanabilirsiniz; katkıda bulunmayı kolaylaştırmasına seviniriz. Ancak bir modelin ürettiği kodu okumadan, gereksiz kısımlarını ve hatalarını gidermeden doğrudan commit'e eklemenizi kabul edemeyiz. Bu tür gönderimler incelemeyi yavaşlatır ve PR'ın ilerlemesini zorlaştırır.
+```bash
+git merge --no-ff upstream/main
+```
 
-Çalışmanızda yapay zekâdan yararlandıysanız aşağıdaki kurallara uyun.
+Fork'a özgü davranışı ve giriş noktalarını koruyun, hâlâ geçerli olan upstream düzeltmelerini alın. Birleştirme güvenli biçimde çözülemiyorsa kısmi bir sonucu göndermek yerine `git merge --abort` çalıştırın. Pull request'te upstream commit'ini, çakışma kararlarını ve doğrulamayı kaydedin.
 
-### Kurallar
+Upstream merge commit'leri içeren bir pull request, commit ataları korunarak birleştirilmelidir. Squash veya rebase yapmayın, aksi halde sonraki senkronizasyon aynı upstream commit'lerini yeniden getirir. Depo yalnızca squash veya rebase birleştirmelerine izin veriyorsa, senkronizasyon pull request'ini sahibin ataları koruyan bir yöntemle birleştirmesi için bırakın; doğrudan `main` dalına göndermeyin.
 
-1. **İlk açtığınız issue veya PR'da yapay zekâ ya da büyük dil modeli (AI/LLM) kullandığınızı açıkça belirtin; hangi araçları ve modelleri kullandığınızı da yazın.**
-2. Yapay zekânın yazdığı her kod satırını anlamalı ve ne yaptığını bilmelisiniz.
-3. İnceleyen kişi bir değişikliğin nedenini sorduğunda, kodu siz de yazmış olsanız yapay zekâ da yazmış olsa, nedenini kendiniz açıklayabilmelisiniz. Projeyi sürdürenlerin sorularına ve inceleme yorumlarına verdiğiniz yanıtlar kendi anlayışınıza dayanmalıdır. Yapay zekâyı yalnızca çeviri veya anlatımı iyileştirme amacıyla kullanabilirsiniz; sizin yerinize yanıt üretmesi için değil.
-4. PR'ınızda `AI generated -> fixed -> fixed -> fixed` gibi tekrarlanan döngüler olmamalıdır. Bu, üretilen kodu kendiniz incelemek yerine her sorun çıktığında düzeltmeyi yeniden yapay zekâya bıraktığınızı gösterebilir.
-5. Herhangi bir üyeden inceleme istemeden önce yapay zekânın ürettiği tüm kodu, metni ve diğer içerikleri kendiniz gözden geçirmelisiniz.
-6. Commit'leri yapay zekâya veya bir dil modeline atfetmeyin. Buna commit mesajının sonuna `Assisted-by`, `Co-developed-by` veya benzeri bir ibare eklemek de dâhildir.
-7. Gereğinden uzun commit mesajları yazmayın. Önemli bilgileri, arayüzde daraltılmış olarak görünen commit mesajları yerine PR açıklamasına yazın.
-8. Bu kuralların tamamını uygulamak istemiyorsanız veya uygulayamıyorsanız lütfen issue ya da PR'ınızı kapatın.
+### Tek bir özelliği taşıma
 
-Teşekkürler!
+Ayrı bir konu dalı kullanın ve özelliği uygulayan commit'lere cherry-pick yapın:
 
-## Belgelere katkıda bulunma
+```bash
+git switch -c feat/upstream-port origin/main
+git cherry-pick -x <upstream-commit>
+```
 
-Belgeler OpenCodeReview'ın önemli bir parçasıdır. README dosyalarını, kod içi yorumları, yapılandırma örneklerini ve kullanıcıların gördüğü tüm metinleri iyileştiren katkıları memnuniyetle karşılarız.
+Commit'leri bağımlılık sırasına göre seçin ve bir merge commit'inin ana ebeveynini tahmin etmeyin. Bağımlılıkları veya bir değişikliğin zaten mevcut olup olmadığını belirleyemiyorsanız durun ve önce `git log` ile upstream diff üzerinden izleyin. Kaynak commit'in kaydedilmesi için `-x` seçeneğini koruyun. Çakışmaları yukarıdaki gibi çözün, güvenli biçimde çözülemeyen bir çakışmada `git cherry-pick --abort` kullanın.
 
-### Neler belge katkısı sayılır?
+Yalnızca konu dalını gönderin, asla upstream'i veya etiketlerini göndermeyin:
 
-- Yazım ve dil bilgisi hatalarını ya da bozuk bağlantıları düzeltmek
-- Anlaşılması güç açıklamaları netleştirmek veya eksik bağlamı eklemek
-- Komutlar ya da yapılandırma seçenekleri için kullanım örnekleri eklemek
-- Örneğin bir özellik değiştiğinde artık güncel olmayan içeriği yenilemek
-- `docs/i18n/` dizinindeki README dosyalarını ve katkı kılavuzlarını çevirmek veya mevcut çevirileri iyileştirmek
+```bash
+git push --no-follow-tags -u origin HEAD
+```
 
-### Belge değişikliklerinde iş akışı
+Fork'un yayımlanmış `main` dalını yeniden yazmayın.
 
-1. Bir sorun fark ettiyseniz ancak kendiniz düzeltmeyi planlamıyorsanız [belge sorunu bildirin](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml).
-2. Düzeltmeyi kendiniz yapmak istiyorsanız depoyu çatallayın, değişiklikleri yapın ve `docs/` önekiyle adlandırdığınız daldan PR açın (örneğin `docs/fix-config-example`).
-3. Yalnızca belgeleri değiştiren PR'larda test değişikliği gerekmez; ancak eklediğiniz komutların ve kod örneklerinin doğruluğunu kontrol edin.
+## Dokümantasyon
 
-### Belge dosyaları
+### Dosyalar ve çeviriler
 
-| Dosya | Amaç |
+| Dosya grubu | Amaç |
 | --- | --- |
-| `README.md` | Ana proje belgesi (İngilizce) |
-| `docs/i18n/README.zh-CN.md` | Çince çeviri |
-| `docs/i18n/README.ja-JP.md` | Japonca çeviri |
-| `docs/i18n/README.ko-KR.md` | Korece çeviri |
-| `docs/i18n/README.ru-RU.md` | Rusça çeviri |
-| `docs/i18n/README.tr-TR.md` | Türkçe çeviri |
-| `docs/i18n/README.fr-FR.md` | Fransızca çeviri |
-| `docs/i18n/README.id-ID.md` | Endonezce çeviri             |
-| `docs/i18n/README.pt-BR.md` | Brezilya Portekizcesi çeviri |
-| `CONTRIBUTING.md` | Katkı kılavuzu (İngilizce) |
-| `docs/i18n/CONTRIBUTING.zh-CN.md` | Katkı kılavuzu (Çince) |
-| `docs/i18n/CONTRIBUTING.ja-JP.md` | Katkı kılavuzu (Japonca) |
-| `docs/i18n/CONTRIBUTING.ko-KR.md` | Katkı kılavuzu (Korece) |
-| `docs/i18n/CONTRIBUTING.ru-RU.md` | Katkı kılavuzu (Rusça) |
-| `docs/i18n/CONTRIBUTING.tr-TR.md` | Katkı kılavuzu (Türkçe) |
-| `docs/i18n/CONTRIBUTING.id-ID.md` | Katkı kılavuzu (Endonezce)             |
-| `docs/i18n/CONTRIBUTING.pt-BR.md` | Katkı kılavuzu (Brezilya Portekizcesi) |
+| `README.md` ve `docs/i18n/README.*.md` | Kısa giriş noktası ve dokuz çevirisi |
+| `CONTRIBUTING.md` ve `docs/i18n/CONTRIBUTING.*.md` | Bu kılavuz ve sekiz çevirisi |
+| `pages/src/content/docs/<locale>/` | Dokümantasyon sitesi: İngilizce artı `zh`, `ja`, `ko`, `ru`, `tr`, `pt`; `vi` ve `id` için İngilizce kullanılır |
+| `pages/src/i18n/<locale>.ts` | Çevrilmiş etiketler dahil site arayüzü metinleri |
+| `examples/`, `extensions/`, `plugins/`, `skills/`, `acp/` | Yayımlanan davranışı açıklayan entegrasyon kılavuzları |
 
-## Değişiklikleri gönderme
+Tüm README çevirileri `README.md` ile aynı başlık yapısını korumalıdır; bloklayıcı `readmes` kontrolü başlık yapısını karşılaştırır. Kod bloklarını, komutları, yolları ve bağlantı hedeflerini diller arasında aynı tutun; yalnızca düzyazıyı çevirin. Site dokümantasyon sayfaları, başlık metni çevrildiğinde `{#id}` sözdizimiyle İngilizce çapa ID'lerini korumalıdır.
 
-### Issue açma
+### Dokümantasyon ne zaman güncellenir
 
-Kapsamlı bir değişiklik üzerinde çalışmaya başlamadan önce yaklaşımınızı tartışmak için bir issue açın. Böylece aynı işin iki kez yapılmasını önler ve katkınızın projenin hedefleriyle uyumlu olmasını sağlarsınız.
+| Değişiklik | Güncellenecek |
+| --- | --- |
+| Fork iş akışı, katkı politikası veya depo yapılandırması | Bu kılavuz, sekiz çevirisi ve sitenin `contributing` sayfası |
+| Kurulum, ilk çalıştırma yolu veya kök README | `README.md`, dokuz çevirisi ve `pages/src/content/docs/` altındaki etkilenen site sayfaları |
+| CLI komutu, bayrak, yapılandırma anahtarı veya çıktı | Bunu belgeleyen site konuları (`cli-reference`, `configuration`, `quickstart`, `faq` ve entegrasyon sayfaları) ve bunu kullanan her örnek |
+| Dağıtım veya destek bağlantılarına dokunan upstream senkronizasyonu | Her URL'yi yeniden kontrol edin: Alibaba bağlantısını yalnızca upstream kaynak, upstream sürümler veya upstream geçmişi anlamına geldiği yerde tutun ve asla bu fork'un kurulum veya destek kanalı olarak kullanmayın |
 
-Hata bildirirken şunları ekleyin:
+Upstream dağıtım kanalları kullanılabilir durumda kalır. npm, Homebrew, upstream kurulum betikleri, upstream yeniden kullanılabilir Action ve yayımlanmış editör uzantıları Alibaba derlemesini kurar, bu fork'u değil. Bunları upstream seçenekleri olarak tanımlayın ve fork'un ikili dosyasını edinme yolu olarak sunmayın.
 
-1. OpenCodeReview sürümü (`ocr version`)
-2. İşletim sistemi ve işlemci mimarisi
-3. Hatayı yeniden oluşturma adımları
-4. Beklenen ve gerçekleşen davranış
-5. İlgili günlük kayıtları veya hata mesajları
+## Pull request gönderme
 
-### Pull request süreci
+1. Her pull request'te tek bir mantıksal değişiklik tutun.
+2. Neyin değiştiğini ve nedenini açıklayın; kapsam değişirse açıklamayı güncelleyin.
+3. Değişikliği kapsayan kontrolleri çalıştırın.
+4. İlgili issue'lar varsa bağlantı verin.
+5. Pull request şablonunu doldurun; AI çalışmaya yardımcı olduysa AI açıklamasını da ekleyin.
 
-1. **PR'ın kapsamını dar tutun.** Her PR tek bir mantıksal değişiklik içersin. Birbirinden bağımsız değişiklikleri ayrı PR'larla gönderin.
-2. **Test yazın.** Davranış değişiklikleri için test ekleyin veya mevcut testleri güncelleyin.
-3. **Belgeleri güncelleyin.** Değişikliğiniz kullanıcıların gördüğü davranışı etkiliyorsa ilgili belgeleri güncelleyin.
-4. **CLA'yı imzalayın.** PR'ın birleştirilebilmesi için katkıda bulunan herkesin Katkıcı Lisans Sözleşmesi'ni imzalaması gerekir (aşağıya bakın).
-5. **PR şablonunu doldurun.** Değişikliğinizin ne yaptığını ve neden gerekli olduğunu açıklayın.
-
-### PR başlığının biçimi
-
-Commit mesajlarında olduğu gibi Conventional Commits biçimini kullanın:
+Commit mesajlarıyla aynı Conventional Commits biçiminde bir başlık kullanın:
 
 ```
 feat(viewer): add session search
 ```
 
-### İnceleme süreci
+Bu depodaki pull request'leri sahip inceler. Garantili bir inceleme süresi yoktur ve yükseltme yapılabilecek ayrı bir bakımcı ekibi yoktur.
 
-- Projeyi sürdürenlerden biri genellikle birkaç iş günü içinde PR'ınızı inceler.
-- Değişiklik isteyebiliriz. Bu, birlikte çalışmanın doğal bir parçasıdır; olumsuz bir tutumun işareti değildir.
-- Onaydan sonra projeyi sürdürenlerden biri PR'ınızı birleştirir.
+## AI destekli geliştirme
 
-## PR incelemesini hızlandırmak için öneriler
+AI veya LLM araçlarını kullanmak serbesttir. İncelenmemiş model çıktısı kabul edilmez. AI bir rol oynadıysa şu kurallara uyun:
 
-PR'ınızın kısa sürede incelenip birleştirilmesi için şunlara dikkat edin:
-
-- **CLA'yı erkenden imzalayın.** İlk kez katkıda bulunanlar bazen CLA botunun yorumunu gözden kaçırdığı için süreçleri durur. Bot size bildirdiğinde Katkıcı Lisans Sözleşmesi'ni imzalayın; imza olmadan PR'ınız birleştirilemez.
-- **Tüm CI denetimlerinin geçtiğinden emin olun.** Denetimleri başarısız olan PR'lar incelenmez. Sorunları erken yakalamak için değişikliklerinizi göndermeden önce yerel ortamda `make test` ve `make build` çalıştırın.
-- **Değişiklikleri küçük ve tek bir amaca yönelik tutun.** Tek bir işi iyi yapan PR'ı incelemek, ilgisiz değişiklikleri bir araya getiren bir PR'ı incelemekten çok daha kolaydır. Küçük PR'lar daha hızlı incelenir ve birden fazla düzeltme turu gerektirme olasılıkları daha düşüktür.
-- **Açık ve doğru bir açıklama yazın.** *Neyin* değiştiğini ve *neden* değiştiğini anlatın. Açıklama, kodda gerçekten yapılan değişikliklerle örtüşmelidir; aksi hâlde inceleyenlerin güveni zedelenir. Kapsam çalışma sırasında değiştiyse inceleme istemeden önce açıklamayı güncelleyin.
-- **Davranış değişiklikleri için test ekleyin.** Testi olmayan yeni özellikler ve hata düzeltmeleri soru işareti yaratır. Testler doğruluğu gösterir ve inceleyenlerin amaçlanan davranışı anlamasına yardımcı olur.
-- **Mevcut kodun yaklaşımını izleyin.** Çevredeki kodun biçimine, adlandırma kurallarına ve mimarisine uyun. Tutarlılık incelemeyi kolaylaştırır ve yalnızca biçimle ilgili yorumlara gerek bırakmaz.
-- **Geri bildirime zamanında yanıt verin.** İnceleyen kişi değişiklik istediğinde talebi gecikmeden ele alın. Katılmıyorsanız yorumu yanıtsız bırakmak yerine gerekçenizi açıklayın.
-
-## Katkıcı Lisans Sözleşmesi (CLA)
-
-Katkılarınızı birleştirebilmemiz için Alibaba Açık Kaynak Katkıcı Lisans Sözleşmesi'ni imzalamanız gerekir. Böylece proje kendi lisans koşulları altında dağıtılabilir.
-
-İlk PR'ınızı açtığınızda CLA botu izlenecek adımları bir yorumda paylaşır. Bağlantıyı izleyerek elektronik imzanızı verebilirsiniz; bu işlem yalnızca bir dakika sürer.
-
-## İlk kez katkıda bulunanlar için
-
-Projede yeni misiniz? Şu etiketleri taşıyan kayıtlara bakabilirsiniz:
-
-- [`good first issue`](https://github.com/alibaba/open-code-review/labels/good%20first%20issue) — Başlamak için uygun, küçük ve kapsamı belirli işler.
-- [`help wanted`](https://github.com/alibaba/open-code-review/labels/help%20wanted) — Topluluğun yardımını beklediğimiz konular.
-
-Başlamak için birkaç öneri:
-
-- Hata mesajlarını ve CLI çıktısını iyileştirmek
-- Henüz sınanmamış kod yolları için test yazmak
-- Belgeleri iyileştirmek
-
-## Topluluk
-
-- **Hata bildirimleri:** [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-- **Özellik önerileri:** [GitHub Discussions (Ideas)](https://github.com/alibaba/open-code-review/discussions/categories/ideas) üzerinden tartışma başlatın veya [özellik isteği](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml) açın.
-- **Sorular ve yardım:** OpenCodeReview kullanımıyla ilgili sorularınızı [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions) üzerinden sorabilirsiniz.
+1. İlk issue'da veya pull request'te AI/LLM kullandığınızı, kullandığınız araçları veya modelleri adlandırarak açıklayın.
+2. Modelin yazdığı her satırı ve neyi değiştirdiğini anlayın.
+3. İnceleme talep etmeden önce AI tarafından üretilen tüm kodu, metni ve diğer içeriği gözden geçirin.
+4. Tekrarlanan `AI generated -> fixed -> fixed -> fixed` döngüleri göndermeyin; önce sonucu temizleyin.
+5. İnceleyenin sorularını kendiniz yanıtlayın. AI ifadeleri çevirebilir veya düzeltebilir, ancak açıklama size ait olmalıdır.
+6. Commit'leri `Assisted-by`, `Co-developed-by` veya benzeri trailer'lar dahil olmak üzere AI/LLM'e atfetmeyin.
+7. Commit mesajlarını kısa tutun; önemli bağlamı pull request açıklamasına koyun.
+8. Bu kurallara uyamıyorsanız değişikliği göndermeyin.
 
 ## Lisans
 
-OpenCodeReview'a katkıda bulunarak katkılarınızın [Apache Lisansı 2.0](../../LICENSE) kapsamında lisanslanmasını kabul edersiniz.
+Katkıda bulunarak, katkılarınızın [Apache License 2.0](../../LICENSE) kapsamında lisanslandığını kabul edersiniz.

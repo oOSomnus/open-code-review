@@ -17,17 +17,14 @@ We are committed to a welcoming, safe, and respectful community.
 
 ## Scope
 
-This Code applies to all project spaces, including issues, pull requests,
-discussions, chat, and events.
+This Code applies to all project spaces, including issues, pull requests, and discussions in this repository.
 
 ## Reporting
 
-Report incidents via [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-or [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions).
-Include as much detail as possible (what happened, when/where, links, screenshots
-if applicable).
+Report incidents privately to the fork owner through a channel you already share. Do not post incident details in public issues or discussions.
+
+Include what happened, when and where it happened, and links or screenshots when they help. Reports are handled by the owner on a best-effort basis; no response or enforcement timeline is guaranteed.
 
 ## Enforcement
 
-Maintainers will investigate in good faith and may take appropriate action,
-including warnings, temporary bans, or removal from the community.
+The owner may take appropriate action, including warnings, removing content, or revoking access.

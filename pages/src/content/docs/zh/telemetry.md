@@ -149,7 +149,7 @@ OCR 通过 OTel meter 记录数值 metric——计数与直方图，由 collecto
 
 借此可在用户察觉之前，及早发现评审质量退化并告警。
 
-## 内容日志
+## 内容日志 {#content-logging}
 
 遥测导出 LLM 流量的**形状**（计数、时长、状态），但**绝不**导出实际 prompt 或
 响应。OCR 不尝试把 LLM 消息内容附加到 span 或 event——离开进程的数据仅限于上面

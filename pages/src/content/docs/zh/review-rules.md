@@ -133,7 +133,7 @@ OCR 用 [`bmatcuk/doublestar/v4`](https://pkg.go.dev/github.com/bmatcuk/doublest
 > 模式匹配**不区分大小写**（匹配前文件路径会被小写化）。不确定时用
 > `ocr rules check <path>` 确认。
 
-## 文件如何被过滤
+## 文件如何被过滤 {#how-files-are-filtered}
 
 过滤是一个六重门算法，位于
 [`internal/agent/selection.go`](https://github.com/alibaba/open-code-review/blob/main/internal/agent/selection.go)。

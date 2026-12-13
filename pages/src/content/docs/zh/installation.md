@@ -4,160 +4,61 @@ sidebar:
   order: 4
 ---
 
-安装 `ocr` CLI 有五种受支持的方式。
+本 fork 从源码构建。npm 包、Homebrew formula、安装脚本、GitHub release 以及已发布的编辑器扩展都属于上游 Alibaba 项目；它们不包含本 fork 的代码。下面的[上游分发](#upstream-distribution-alibaba)一节介绍这些渠道，供确实想改用上游构建的读者参考。
 
-## NPM（推荐）
+## 从源码构建（fork） {#build-from-source-fork}
 
-#### 安装
+### 前置条件 {#prerequisites}
 
-```bash
-npm install -g @alibaba-group/open-code-review
-```
+- 对 `oOSomnus/open-code-review` 有访问权，并有一个可以从中拉取的克隆。
+- [Go ≥ 1.26.10](https://go.dev/dl/)
+- [Git 2.41+](https://git-scm.com/)
+- Unix 上的 [Make](https://www.gnu.org/software/make/)。在 Windows 上，直接用 `go` 构建。
 
-固定到某个版本：
+构建 CLI 不需要 Node.js 和 npm。它们只用于可选的 Pi 模型后端或文档站点。
 
-```bash
-npm install -g @alibaba-group/open-code-review@<version>
-```
-
-#### 更新
-
-通过 NPM 安装时，`ocr` 默认会自动保持最新（静态二进制不参与此机制）。每次运行
-`ocr` 时，wrapper 会在后台静默检查 registry 上的最新版本，发现更新即自动升级，
-不影响本次评审。两次检查之间有 18 分钟冷却，可用 `OCR_UPDATE_INTERVAL`（分钟）调整。
-
-关闭自动更新，将 `OCR_NO_UPDATE` 设为任意非空值即可：
+### 构建 {#build}
 
 ```bash
-export OCR_NO_UPDATE=1
+git clone https://github.com/oOSomnus/open-code-review.git
+cd open-code-review
+make build
 ```
 
-#### 卸载
+`make build` 会写出 `dist/opencodereview`（Windows 上是 `dist/opencodereview.exe`）。
+
+### 安装 {#install}
+
+把构建出的二进制以 `ocr` 为名放到 `PATH` 上：
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review
+mkdir -p "$HOME/.local/bin"
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-## Homebrew（macOS / Linux）
-
-```bash
-brew install open-code-review
-```
-
-该 formula 会从源码构建并安装 `ocr` 二进制。
-
-后续升级：
-
-```bash
-brew upgrade open-code-review
-```
-
-## 安装脚本（curl | sh）
-
-一个便捷安装器，封装了 GitHub Release 二进制下载（带校验）——适合 CI 基础
-镜像和无界面环境：
-
-```bash
-curl -fsSL https://open-codereview.ai/install.sh | sh
-```
-
-它识别三个环境变量：
-
-| 变量 | 默认值 | 用途 |
-|---|---|---|
-| `OCR_INSTALL_DIR` | `/usr/local/bin` | 放置 `ocr` 二进制的位置。 |
-| `OCR_VERSION` | 最新 release | 固定到某个 release tag（如 `v1.2.3`）。 |
-| `OCR_GITHUB_MIRROR` | （未设置） | 通过 GitHub 镜像域名下载 release 二进制及其校验和（如 `gh-proxy.com`）。 |
-
-该脚本支持 `darwin` 与 `linux` 的 `amd64` / `arm64`。
-
-#### 使用 GitHub 镜像
-
-在部分网络访问 GitHub 较慢的地区，可设置 `OCR_GITHUB_MIRROR` 为某个镜像域名，通过它下载 release 二进制及其校验和：
-
-```bash
-export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
-```
-
-该值必须是裸域名——不带 `https://` 前缀，也不带结尾斜杠（如 `gh-proxy.com`，而不是 `https://gh-proxy.com/`）。它作为*路径前缀*镜像使用：二进制从
-`https://<镜像>/github.com/alibaba/open-code-review/releases/download/<版本>/…`
-下载。域名替换型镜像（例如把 `github.com` 重写为 `hub.example.org`）不匹配这种形式——请改用路径前缀型镜像。
-
-镜像同时覆盖 release 二进制及其 `sha256sum.txt` 校验和。版本解析（当未设置 `OCR_VERSION` 时）仍会直接调用 GitHub API，而非镜像。要完全跳过版本解析，请固定版本：
-
-```bash
-export OCR_VERSION='v1.2.3'
-```
-
-> **安全提示：** 镜像是第三方服务，设置 `OCR_GITHUB_MIRROR` 后，二进制及其 `sha256sum.txt` 都会从该镜像下载。这意味着恶意镜像可以同时提供被篡改的二进制和与之匹配的校验和，因此镜像模式下完整性保证不再成立。如果无法信任该镜像，请对照 [releases 页面](https://github.com/alibaba/open-code-review/releases) 上的上游 `sha256sum.txt` 验证下载文件。
-
-在 Windows（PowerShell 5.1+）上，请改用 PowerShell 安装脚本：
+如果 `~/.local/bin` 尚未在 `PATH` 中，请把它加入你的 shell 配置文件。在 Windows 上：
 
 ```powershell
-irm https://open-codereview.ai/install.ps1 | iex
+go build -o ocr.exe ./cmd/opencodereview
 ```
 
-它同样识别 `OCR_INSTALL_DIR`、`OCR_VERSION` 与 `OCR_GITHUB_MIRROR`
-（通过 `$env:OCR_INSTALL_DIR` / `$env:OCR_VERSION` /
-`$env:OCR_GITHUB_MIRROR` 设置）。默认安装位置为 `%LOCALAPPDATA%\Programs\ocr`。
+然后把 `ocr.exe` 移到 `PATH` 上的某个目录。
 
-## GitHub Release 二进制
+### 更新 {#update}
 
-如果你不想装 Node.js，可直接从
-[releases 页面](https://github.com/alibaba/open-code-review/releases)获取
-静态二进制：
+回到本 fork 的 `main`，更新、重新构建并替换二进制：
 
 ```bash
-# macOS (Apple Silicon)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# macOS (Intel)
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux x86_64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Linux ARM64
-curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-arm64
-chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
-
-# Windows (AMD64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-amd64.exe
-
-# Windows (ARM64)
-curl -Lo ocr.exe https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-windows-arm64.exe
+git switch main
+git fetch origin
+git pull --ff-only
+make build
+install -m 0755 dist/opencodereview "$HOME/.local/bin/ocr"
 ```
 
-每个 release 还会在二进制旁发布 `sha256sum.txt`，供你校验完整性：
+如果 `git pull --ff-only` 失败，说明本地 `main` 已经分叉。请先检查并处理好分支状态再重新构建；不要重置你尚未审阅的工作。
 
-```bash
-curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
-shasum -a 256 -c sha256sum.txt --ignore-missing
-```
-
-## 从源码构建
-
-仅当你要修改 OCR 本身，或在某个没有预编译二进制的平台上运行时才需要此方式。
-
-#### 前置条件
-
-- [Go ≥ 1.26.10](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
-
-#### 构建
-
-```bash
-git clone https://github.com/alibaba/open-code-review.git
-cd open-code-review
-make build              # 产出 dist/opencodereview（Windows 上是 dist/opencodereview.exe）
-sudo cp dist/opencodereview /usr/local/bin/ocr
-```
-
-#### 为其他平台构建
+### 为其他平台构建 {#build-for-another-platform}
 
 ```bash
 make build-linux-amd64
@@ -166,38 +67,121 @@ make build-darwin-amd64
 make build-darwin-arm64
 make build-windows-amd64   # Windows (x86_64)
 make build-windows-arm64   # Windows (ARM64)
-make build-all          # 一次性构建全部六个
-make sha256sum          # 同时产出 sha256sum.txt
+make build-all             # all six at once
+make sha256sum             # also produce sha256sum.txt
 ```
 
-`make dist` 会运行 `clean → build-all → sha256sum`，并在二进制旁写入一个
-`VERSION` 文件——这正是 release 流水线执行的步骤。
+`make dist` 会依次运行 `clean → build-all → sha256sum`，并在二进制旁写出一个 `VERSION` 文件。
 
-#### 运行测试
+### 运行测试 {#run-tests}
 
 ```bash
-make test               # LC_ALL=C go test -v -race -count=1 ./...
+make test               # LC_ALL=C go test -v -race -count=1
 ```
 
-## 验证安装
+## 上游分发（Alibaba） {#upstream-distribution-alibaba}
 
-无论二进制来自哪里：
+本节中的任何内容都不会安装本 fork。这些渠道下载或构建的是 Alibaba 上游项目，因此适用的是它们的版本、默认值、更新行为和签名，而不是本仓库的。
+
+### NPM {#npm}
 
 ```bash
-ocr version             # 打印版本 + git commit + 构建日期
-ocr --help              # 顶层用法
-ocr review --help       # 完整的 review 命令参数列表
+npm install -g @alibaba-group/open-code-review
 ```
 
-如果出现 "command not found" 错误，请确认安装位置在你的 `$PATH` 上：
+wrapper 会在后台检查 npm registry，并默认自动更新自身，两次检查之间有 18 分钟冷却。可用 `OCR_UPDATE_INTERVAL`（分钟）调整，或这样禁用：
 
 ```bash
-which ocr
-echo $PATH
+export OCR_NO_UPDATE=1
 ```
 
+要移除上游包：
 
-## 启用 Shell 补全（可选）
+```bash
+npm uninstall -g @alibaba-group/open-code-review
+```
+
+### Homebrew（macOS / Linux） {#homebrew-macos-linux}
+
+```bash
+brew install open-code-review
+brew upgrade open-code-review
+```
+
+### 安装脚本（curl | sh） {#install-script-curl-sh}
+
+```bash
+curl -fsSL https://open-codereview.ai/install.sh | sh
+```
+
+该脚本封装了上游 GitHub release 二进制下载，并做校验和验证。它识别三个环境变量：
+
+| 变量 | 默认值 | 用途 |
+|---|---|---|
+| `OCR_INSTALL_DIR` | `/usr/local/bin` | 放置二进制的位置。 |
+| `OCR_VERSION` | 最新上游 release | 固定某个上游 release tag（如 `v1.2.3`）。 |
+| `OCR_GITHUB_MIRROR` | *（未设置）* | 通过 GitHub 镜像域名下载二进制和校验和（如 `gh-proxy.com`）。 |
+
+该上游脚本支持 `darwin` 和 `linux` 上的 `amd64` / `arm64`。在 Windows 上，请使用上游 PowerShell 安装器：
+
+```powershell
+irm https://open-codereview.ai/install.ps1 | iex
+```
+
+它通过 `$env:OCR_INSTALL_DIR`、`$env:OCR_VERSION` 和 `$env:OCR_GITHUB_MIRROR` 识别同样的变量。默认安装位置是 `%LOCALAPPDATA%\Programs\ocr`。
+
+#### 使用 GitHub 镜像 {#using-a-github-mirror}
+
+镜像域名让上游安装器能在 GitHub 访问较慢的地方获取其 release 二进制和校验和：
+
+```bash
+export OCR_GITHUB_MIRROR='YOUR_MIRROR_DOMAIN'
+```
+
+该值必须是裸域名：不带 `https://` scheme，也不带结尾斜杠。它是路径前缀镜像，因此二进制来自 `https://<mirror>/github.com/alibaba/open-code-review/releases/download/<version>/…`；域名替换型镜像不匹配。版本解析仍会直接调用 GitHub API；固定 `OCR_VERSION` 可跳过它。
+
+> **安全提示：** 镜像是第三方服务。在镜像模式下，二进制及其 `sha256sum.txt` 都来自该服务，因此恶意镜像可以提供被篡改的二进制和与之匹配的校验和。当你无法信任该镜像时，请对照 [releases 页面](https://github.com/alibaba/open-code-review/releases) 上的上游 `sha256sum.txt` 进行验证。
+
+### GitHub Release 二进制 {#github-release-binary}
+
+上游项目为 macOS、Linux 和 Windows 发布静态二进制：
+
+```bash
+# macOS (Apple Silicon)
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-darwin-arm64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+
+# Linux x86_64
+curl -Lo ocr https://github.com/alibaba/open-code-review/releases/latest/download/opencodereview-linux-amd64
+chmod +x ocr && sudo mv ocr /usr/local/bin/ocr
+```
+
+每个 release 还会发布 `sha256sum.txt`：
+
+```bash
+curl -LO https://github.com/alibaba/open-code-review/releases/latest/download/sha256sum.txt
+shasum -a 256 -c sha256sum.txt --ignore-missing
+```
+
+对于 Windows 资产，请把 URL 中的文件名换成 `opencodereview-windows-amd64.exe` 或 `opencodereview-windows-arm64.exe`。
+
+## 验证安装 {#verifying-the-install}
+
+```bash
+ocr --version                         # version, commit, platform, build date
+ocr version                           # also prints the upstream repository URL
+which ocr                             # the binary your shell resolves
+```
+
+`ocr version` 会打印 `https://github.com/alibaba/open-code-review`，作为项目来源的记录。它不能证明你安装的是哪个二进制；请用 `ocr --version` 中的构建日期和 commit 判断。
+
+如果看到 "command not found"，请检查安装目录是否在 `PATH` 上：
+
+```bash
+echo "$PATH"
+```
+
+## 启用 Shell 补全（可选） {#enable-shell-completion-optional}
 
 `ocr` 支持 bash、zsh、fish 和 PowerShell 的 Tab 补全。
 
@@ -209,25 +193,28 @@ source <(ocr completion bash)
 ocr completion zsh > "${fpath[1]}/_ocr"
 ```
 
-完整的 fish、PowerShell 及持久化配置说明，请参见 [CLI 参考](./cli-reference.md#ocr-completion)。
+fish、PowerShell 及持久化配置说明见 [CLI 参考](../cli-reference/#ocr-completion)。
 
+## OCR 在哪里存放状态 {#where-ocr-stores-state}
 
-## OCR 在哪里存放状态
+未设置 `OCR_HOME` 或值为空时，CLI 使用 `~/.opencodereview`。要使用其他目录，请在运行 OCR 前将 `OCR_HOME` 设为绝对路径。在 macOS 或 Linux 上：
 
-未设置 `OCR_HOME` 或值为空时，CLI 使用 `~/.opencodereview`。要使用其他目录，请在运行 OCR 前将 `OCR_HOME` 设为绝对路径，例如在 macOS 或 Linux 上运行 `export OCR_HOME=/data/ocr`。表中的 `<storage>` 指选定的 CLI 存储目录。npm 更新状态和项目规则仍保存在原来的位置。
+```bash
+export OCR_HOME=/data/ocr
+```
 
-已有数据不会自动迁移。如需保留，请在切换前将配置和会话复制到新目录。
+已有数据不会自动迁移。切换前请先复制配置和会话。
 
 | 路径 | 存放内容 |
 |---|---|
 | `<storage>/config.json` | LLM 端点、语言、遥测配置（由 `ocr config set` 管理）。 |
 | `<storage>/rule.json` | 可选的全局评审规则。 |
 | `<storage>/sessions/<encoded-repo-path>/<session-id>.jsonl` | 每次评审会话的流式 JSONL 转录，供 `ocr viewer` 使用。 |
-| `~/.opencodereview/{last-update-check,update.lock,update-available}` | NPM wrapper 的后台更新检查状态。wrapper 会轮询是否有更新的 release（默认约每 18 分钟一次）并打印升级提示。用 `OCR_NO_UPDATE=1` 禁用，或用 `OCR_UPDATE_INTERVAL`（分钟）调整间隔。静态二进制不写入这些文件。 |
+| `~/.opencodereview/{last-update-check,update.lock,update-available}` | 上游 npm wrapper 写入的更新检查状态。静态二进制不会写入它。 |
 | `<repo>/.opencodereview/rule.json` | 可选的项目级评审规则——可安全提交。 |
 
-## 另见
+## 另见 {#see-also}
 
-- [快速开始](../quickstart/)——配置 LLM 并完成首次评审。
-- [配置](../configuration/)——OCR 接受的每个环境变量与 config key。
-- [贡献](../contributing/)——从源码构建、跑测试并参与开发。
+- [快速开始](../quickstart/)——配置模型并运行第一次评审。
+- [配置](../configuration/)——OCR 接受的每个环境变量和 config key。
+- [贡献](../contributing/)——构建、测试并向本 fork 提交变更。

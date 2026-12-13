@@ -1,77 +1,64 @@
-# Contributing to OpenCodeReview
+# Contributing to Open Code Review
 
-Thank you for your interest in contributing to OpenCodeReview! Every contribution matters — whether it's fixing a typo, reporting a bug, or implementing a new feature.
+This repository is a personal fork of [alibaba/open-code-review](https://github.com/alibaba/open-code-review). Development, issues, and pull requests happen here, in `oOSomnus/open-code-review`. The Alibaba repository is the upstream source this fork syncs from; it is not a contribution target.
 
 [简体中文版](docs/i18n/CONTRIBUTING.zh-CN.md) | [日本語版](docs/i18n/CONTRIBUTING.ja-JP.md) | [한국어](docs/i18n/CONTRIBUTING.ko-KR.md) | [Русский](docs/i18n/CONTRIBUTING.ru-RU.md) | [Türkçe](docs/i18n/CONTRIBUTING.tr-TR.md) | [Tiếng Việt](docs/i18n/CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](docs/i18n/CONTRIBUTING.id-ID.md) | [Português (Brasil)](docs/i18n/CONTRIBUTING.pt-BR.md)
 
+## Before You Start
+
+The fork is not an open contribution venue with a maintainer team. Write access is limited to people the owner has granted it to, and the owner reviews and merges changes. If you do not have access but want to report a problem or suggest a change, use an issue if this repository has issues enabled, or contact the owner through a channel you already share. Do not open the report upstream: the Alibaba maintainers do not track this fork's problems.
+
+Reading, cloning, or downloading from the upstream repository is fine. Pushing branches, issues, or pull requests to it is not part of this workflow.
+
 ## Code of Conduct
 
-By participating in this project, you agree to maintain a respectful and inclusive environment. Please be kind and constructive in all interactions.
+Participation requires a respectful, harassment-free environment. Critique code, not people. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-## Ways to Contribute
-
-There are many ways to contribute beyond writing code:
-
-- **Report bugs** — Found something broken? Open an issue with reproduction steps.
-- **Suggest features** — Have an idea for improvement? You can start a conversation in [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions/categories/ideas) or open a [Feature Request](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml) issue.
-- **Improve documentation** — Fix typos, clarify explanations, or add examples. You can also open a [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml) to report problems.
-- **Review pull requests** — Help us review code from other contributors.
-- **Write code** — Fix bugs, add features, or improve performance.
-
-## Getting Started
+## Development Setup
 
 ### Prerequisites
 
 - [Go 1.26.10+](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
+- [Git 2.41+](https://git-scm.com/)
+- [Make](https://www.gnu.org/software/make/) on Unix; on Windows, use the `go` commands directly when Make is unavailable.
 
-### Setup
+The website under `pages/` additionally needs Node.js 24 LTS and npm. The CLI itself does not need Node.js unless you use the optional Pi model backend.
+
+### Get the Source
 
 ```bash
-# 1. Fork the repository on GitHub
-
-# 2. Clone your fork
-git clone https://github.com/<your-username>/open-code-review.git
+git clone https://github.com/oOSomnus/open-code-review.git
 cd open-code-review
-
-# 3. Add upstream remote (for syncing updates from the main repo)
-git remote add upstream https://github.com/alibaba/open-code-review.git
-
-# 4. Build the project
 make build
-
-# 5. Run tests
 make test
 ```
 
-If everything passes, you're ready to contribute.
-
-> **Note:** The `upstream` remote is read-only for contributors — it is used to pull the latest changes from the main repository. You cannot push directly to upstream. All commits must be pushed to your fork (`origin`) and submitted via Pull Request.
+`make build` writes `dist/opencodereview` (`dist/opencodereview.exe` on Windows). The fork does not publish npm packages, so do not install the upstream npm package when you need to test your checkout.
 
 ### Line Endings
 
-This project enforces LF line endings via `.gitattributes`. Configure Git to normalize line endings automatically:
+The repository enforces LF line endings. Set Git to normalize on commit:
 
 ```bash
 git config core.autocrlf input
 ```
 
-This ensures any CRLF is converted to LF on commit, preventing line-ending issues in CI.
+If a change introduces CRLF, run `git add --renormalize .` and commit the result.
 
-## Development Workflow
+## Daily Development
 
 ### Branching
 
-Create a feature branch from `main`:
+Start every change from the fork's `main`, not from upstream:
 
 ```bash
-git checkout main
-git pull upstream main
-git checkout -b feat/your-feature-name
+git fetch origin
+git switch -c feat/your-feature-name origin/main
 ```
 
-Use prefixes to indicate the type of change:
+Push work branches to `origin` and open pull requests whose base is `oOSomnus/open-code-review:main`.
+
+Prefixes describe the kind of change and are a convention, not a CI gate:
 
 | Prefix      | Purpose                               |
 | ----------- | ------------------------------------- |
@@ -84,7 +71,7 @@ Use prefixes to indicate the type of change:
 
 ### Commit Messages
 
-Follow [Conventional Commits](https://www.conventionalcommits.org/) format:
+Write commit messages in English. The [Conventional Commits](https://www.conventionalcommits.org/) shape is recommended:
 
 ```
 <type>(<scope>): <short summary>
@@ -100,210 +87,153 @@ fix(llm): handle timeout errors in Anthropic API calls
 docs(README): update configuration examples
 ```
 
-`PR Commit Policy` checks the PR title and every commit's full message, including
-the body, case-insensitively. Do not include `[skip ci]`, `[ci skip]`, `[no ci]`,
-`[skip actions]`, `[actions skip]`, or a `skip-checks: true` / `skip-checks:true` line.
+`PR Commit Policy` checks the pull request title and every commit message, body included. Do not include `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`, or a `skip-checks: true` line. Fix a failure by editing the title or rewriting the affected commits; a clean later commit does not remove an earlier violation. Pull request descriptions are not checked.
 
-To fix failures, edit the PR title or rewrite affected commit messages on your
-contribution branch. Adding a clean commit does not remove earlier violations.
-PR descriptions may discuss these instructions and are not checked.
+### Verification
+
+Run the checks that match the change. For Go code:
+
+```bash
+make check   # license headers, English-only sources, go mod tidy, gofmt, go vet
+make test    # unit tests with the race detector
+make build
+```
+
+`make coverage` enforces the 90% total coverage threshold used by CI. For the website, from `pages/`:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+Documentation-only changes do not run the Go CI job, because `ci.yml` ignores Markdown paths. GitHub still runs other workflows when their trigger paths match, including translation and link checks. Run the relevant local checks listed below before requesting review.
 
 ### License Headers
 
-Every source file (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) must include an SPDX license header. After creating new files, run:
+Every source file (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) needs an SPDX header. After creating files, run:
 
 ```bash
 make license-add
 ```
 
-This automatically adds the required header. CI will reject PRs with missing headers.
+### Code Style
 
-### Code Quality
+- `make check` formats and tidies in place; do not run separate formatting tools first.
+- Source files are written in English. `make english-check` rejects non-ASCII letters outside the documented exemption markers.
+- Run `go generate ./internal/llm` after changing provider presets in `internal/llm/providers.go`, and commit both generated files.
+- Comment only on constraints the code cannot express. Do not narrate the change, quote upstream issue numbers, or leave placeholders.
 
-Before submitting your changes, make sure they pass all checks:
+### Tests
+
+Add tests for behavior changes. A bug fix needs a test that fails before the fix and passes after it. Run `make test` rather than `go test` directly so `LC_ALL=C` is set.
+
+## Keeping the Fork in Sync with Upstream
+
+These steps are maintainer operations. They read from upstream and write only to this fork.
+
+### Full Sync
 
 ```bash
-# Format, lint, and verify license headers
-make check
-
-# Run tests with race detection
-make test
-
-# Build successfully
-make build
+git status                     # start from a clean work tree
+git remote -v                  # origin must be oOSomnus/open-code-review
+git remote add upstream https://github.com/alibaba/open-code-review.git
 ```
 
-### Project Structure
+Run the `git remote add` line only when no `upstream` remote exists. If an `upstream` remote exists but points somewhere other than the Alibaba repository, stop and correct it deliberately; do not overwrite remotes blindly.
 
-```
-├── acp/                  # ACP adapter for the CLI
-├── bin/                  # NPM wrapper
-├── cmd/opencodereview/   # CLI entry point
-├── docs/                 # Localized README and CONTRIBUTING
-├── examples/             # CI/CD integration examples
-├── extensions/           # Editor extensions (VS Code and IDEA)
-├── imgs/                 # Logo, benchmark, and highlight images
-├── internal/
-│   ├── agent/            # Review agent logic
-│   ├── chatgptauth/      # ChatGPT OAuth and credential management
-│   ├── config/           # Configuration management
-│   ├── delegate/         # Delegation-mode review specs (no LLM)
-│   ├── diff/             # Git diff parsing
-│   ├── gitcmd/           # Bounded git subprocess runner
-│   ├── llm/              # LLM API client (Anthropic, Bedrock & OpenAI)
-│   ├── llmloop/          # Shared per-subtask tool-use loop
-│   ├── mcp/              # MCP server client and tool adapter
-│   ├── model/            # Data models
-│   ├── pathutil/         # Canonical paths and containment checks
-│   ├── release/          # Release asset URL naming checks
-│   ├── scan/             # Full-file code review (ocr scan)
-│   ├── session/          # Review session management
-│   ├── stdout/           # Swappable stdout writer
-│   ├── suggestdiff/      # Line-level diffs for suggestion rendering
-│   ├── telemetry/        # OpenTelemetry integration
-│   ├── tool/             # Built-in tools (file_read, code_search, etc.)
-│   └── viewer/           # WebUI session viewer
-├── npm/                  # Per-platform optional binary packages
-├── pages/                # Landing page
-├── plugins/              # Coding agent plugins
-├── scripts/              # Install, publish, and check scripts
-└── skills/               # Agent skill manifests
+```bash
+git fetch origin
+git fetch --no-tags upstream
+git switch -c chore/sync-upstream-YYYY-MM-DD origin/main
+git rev-parse upstream/main
+git log --oneline origin/main..upstream/main
 ```
 
-## AI-Assisted Development
+If `git merge-base --is-ancestor upstream/main HEAD` succeeds, the fork already contains upstream `main`; do not open an empty pull request. Otherwise merge and resolve conflicts by hand:
 
-Using AI to help with your development is perfectly welcome, and we are glad if it makes contributing easier. What we cannot accept is code that a model produced going straight into a commit unread, with none of its redundancy or mistakes cleaned up. Submissions like that slow down the review conversation and make a pull request harder to move forward.
+```bash
+git merge --no-ff upstream/main
+```
 
-If AI played a part in how you worked, please follow the rules below.
+Keep fork-specific behavior and entry points, and take upstream fixes that still apply. If the merge cannot be resolved safely, run `git merge --abort` instead of pushing a partial result. Record the upstream commit, the conflict decisions, and the verification in the pull request.
 
-### Rules:
+A pull request that contains upstream merge commits must be merged with its ancestry intact. Do not squash or rebase it, or the next sync will present the same upstream commits again. If the repository only allows squash or rebase merges, leave the sync pull request for the owner to merge in a way that preserves ancestry; do not push directly to `main`.
 
-1. **You must disclose in your initial issue or pull request that you used AI/LLM, as well as the tools/models you used.**
-2. You should understand every line of code written by AI and know what the AI did.
-3. When a reviewer asks about the reason for a change, you must be able to explain it yourself, regardless of whether you or the AI wrote it. The substance of your answers to maintainer questions and review comments must come from your own understanding — you may use AI/LLM only to translate or polish wording, not to generate the answer for you.
-4. Your PR should not contain repeated cycles like `AI generated -> fixed -> fixed -> fixed`. This may indicate that you did not review the AI-generated code, but instead let the AI fix issues as they arise, over and over.
-5. You must review all code, text, and other content generated by AI/LLM yourself before proactively requesting a review from any member.
-6. You must not attribute commits to AI/LLM, including through "Assisted-by", "Co-developed-by", or similar trailers.
-7. Do not write overly long commit messages. Important information should go in the PR description rather than in collapsed commit messages.
-8. If you are unwilling or unable to do all of the above, please close your issue or pull request.
+### Porting One Feature
 
-Thanks!
+Use a separate topic branch and cherry-pick the commits that implement the feature:
 
-## Contributing to Documentation
+```bash
+git switch -c feat/upstream-port origin/main
+git cherry-pick -x <upstream-commit>
+```
 
-Documentation is a crucial part of OpenCodeReview. We welcome improvements to README files, inline code comments, configuration examples, and any user-facing text.
+Choose commits in dependency order and do not guess the main parent of a merge commit. If you cannot identify the dependencies or whether a change is already present, stop and trace it through `git log` and the upstream diff first. Keep the `-x` line so the source commit is recorded. Resolve conflicts as above, using `git cherry-pick --abort` when a conflict cannot be resolved safely.
 
-### What Counts as a Documentation Contribution
+Push only the topic branch, and never upstream or its tags:
 
-- Fixing typos, grammar errors, or broken links
-- Clarifying confusing explanations or adding missing context
-- Adding usage examples for commands or configuration options
-- Updating outdated content (e.g., after a feature change)
-- Translating or improving the localized README files and contribution guides in `docs/i18n/`
+```bash
+git push --no-follow-tags -u origin HEAD
+```
 
-### Documentation Workflow
+Do not rewrite the fork's published `main`.
 
-1. If you spot an issue but don't plan to fix it yourself, open a [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml).
-2. If you'd like to fix it, fork the repo, make your changes, and submit a PR with the `docs/` branch prefix (e.g., `docs/fix-config-example`).
-3. Documentation-only PRs don't require test changes, but please verify that any commands or code snippets you include are accurate.
+## Documentation
 
-### Documentation Files
+### Files and Translations
 
-| File                              | Purpose                              |
-| --------------------------------- | ------------------------------------ |
-| `README.md`                       | Main project documentation (English) |
-| `docs/i18n/README.zh-CN.md`       | Chinese translation                  |
-| `docs/i18n/README.ja-JP.md`       | Japanese translation                 |
-| `docs/i18n/README.ko-KR.md`       | Korean translation                   |
-| `docs/i18n/README.ru-RU.md`       | Russian translation                  |
-| `docs/i18n/README.tr-TR.md`       | Turkish translation                  |
-| `docs/i18n/README.fr-FR.md`       | French translation                   |
-| `docs/i18n/README.vi-VN.md`       | Vietnamese translation               |
-| `docs/i18n/README.id-ID.md`       | Indonesian translation               |
-| `docs/i18n/README.pt-BR.md`       | Brazilian Portuguese translation     |
-| `CONTRIBUTING.md`                 | Contribution guide (English)         |
-| `docs/i18n/CONTRIBUTING.zh-CN.md` | Contribution guide (Chinese)         |
-| `docs/i18n/CONTRIBUTING.ja-JP.md` | Contribution guide (Japanese)        |
-| `docs/i18n/CONTRIBUTING.ko-KR.md` | Contribution guide (Korean)          |
-| `docs/i18n/CONTRIBUTING.ru-RU.md` | Contribution guide (Russian)         |
-| `docs/i18n/CONTRIBUTING.tr-TR.md` | Contribution guide (Turkish)         |
-| `docs/i18n/CONTRIBUTING.vi-VN.md` | Contribution guide (Vietnamese)      |
-| `docs/i18n/CONTRIBUTING.id-ID.md` | Contribution guide (Indonesian)      |
-| `docs/i18n/CONTRIBUTING.pt-BR.md` | Contribution guide (Portuguese)      |
+| File group | Purpose |
+| --- | --- |
+| `README.md` and `docs/i18n/README.*.md` | Short entry point and its nine translations |
+| `CONTRIBUTING.md` and `docs/i18n/CONTRIBUTING.*.md` | This guide and its eight translations |
+| `pages/src/content/docs/<locale>/` | The documentation site: English plus `zh`, `ja`, `ko`, `ru`, `tr`, `pt`; `vi` and `id` fall back to English |
+| `pages/src/i18n/<locale>.ts` | Site interface strings, including translated labels |
+| `examples/`, `extensions/`, `plugins/`, `skills/`, `acp/` | Integration guides that describe shipped behavior |
 
-## Submitting Changes
+All README translations must keep the same heading structure as `README.md`; the blocking `readmes` check compares the heading outline. Keep code blocks, commands, paths, and link targets identical across languages; translate only prose. Site documentation pages should keep English anchor IDs with the `{#id}` syntax when the heading text is translated.
 
-### Opening an Issue
+### When to Update Documentation
 
-Before working on a significant change, please open an issue first to discuss the approach. This prevents duplicate work and ensures your contribution aligns with the project's direction.
+| Change | Update |
+| --- | --- |
+| Fork workflow, contribution policy, or repository configuration | This guide, its eight translations, and the site's `contributing` page |
+| Installation, first-run path, or root README | `README.md`, its nine translations, and the affected site pages under `pages/src/content/docs/` |
+| CLI command, flag, config key, or output | The site topics that document it (`cli-reference`, `configuration`, `quickstart`, `faq`, and integration pages) and any example that uses it |
+| Upstream sync touching distribution or support links | Re-check each URL: keep the Alibaba link only where it means upstream source, upstream releases, or upstream history, and never as this fork's install or support channel |
 
-When reporting a bug, include:
+Upstream distribution channels remain available. npm, Homebrew, the upstream install scripts, the upstream reusable Action, and published editor extensions install the Alibaba build, not this fork. Describe them as upstream options and do not present them as a way to get the fork's binary.
 
-1. OpenCodeReview version (`ocr version`)
-2. OS and architecture
-3. Steps to reproduce
-4. Expected vs. actual behavior
-5. Relevant logs or error messages
+## Submitting a Pull Request
 
-### Pull Request Process
+1. Keep one logical change per pull request.
+2. Explain what changed and why, and update the description if the scope shifts.
+3. Run the checks that cover the change.
+4. Link related issues when they exist.
+5. Fill in the pull request template, including the AI disclosure when AI assisted the work.
 
-1. **Keep PRs focused** — One logical change per PR. If you have multiple independent changes, submit separate PRs.
-2. **Write tests** — Add or update tests for any behavior changes.
-3. **Update docs** — If your change affects user-facing behavior, update the relevant documentation.
-4. **Sign the CLA** — All contributors must sign the Contributor License Agreement before their PR can be merged (see below).
-5. **Fill in the PR template** — Describe what your change does and why.
-
-### PR Title Format
-
-Use the same Conventional Commits format as commit messages:
+Use a title in the same Conventional Commits shape as commit messages:
 
 ```
 feat(viewer): add session search
 ```
 
-### Review Process
+The owner reviews pull requests in this repository. There is no guaranteed review deadline, and no separate maintainer team to escalate to.
 
-- A maintainer will review your PR, usually within a few business days.
-- We may request changes — this is normal and collaborative, not adversarial.
-- Once approved, a maintainer will merge your PR.
+## AI-Assisted Development
 
-## Tips for Faster PR Reviews
+Using AI or LLM tools is allowed. Unreviewed model output is not. If AI played a part, follow these rules:
 
-Want your PR to be reviewed and merged quickly? These practices help:
-
-- **Sign the CLA early** — Many first-time contributors get blocked because they miss the CLA bot comment. Sign the Contributor License Agreement as soon as the bot prompts you — your PR cannot be merged without it.
-- **Ensure all CI checks pass** — PRs with failing checks will not be reviewed. Run `make test` and `make build` locally before pushing to catch issues early.
-- **Keep changes focused and small** — A PR that does one thing well is far easier to review than one that mixes unrelated changes. Smaller PRs get reviewed faster and are less likely to require multiple rounds of revision.
-- **Write a clear, accurate description** — Explain *what* changed and *why*. The description must reflect the actual diff — reviewers lose trust when the two don't match. If the scope shifted during development, update the description before requesting review.
-- **Include tests for behavior changes** — New features or bug fixes without tests raise questions. Tests demonstrate correctness and help reviewers understand the intended behavior.
-- **Follow existing code patterns** — Match the style, naming conventions, and architecture of the surrounding code. Consistency reduces cognitive load for reviewers and avoids style-only review comments.
-- **Respond to feedback promptly** — When a reviewer requests changes, address them quickly to keep the review cycle short. If you disagree, explain your reasoning rather than ignoring the comment.
-
-## Contributor License Agreement (CLA)
-
-We require all contributors to sign the Alibaba Open Source Contributor License Agreement before we can merge your contributions. This ensures that the project can be distributed under its license terms.
-
-When you open your first PR, a CLA bot will post a comment with instructions. Simply follow the link to sign electronically — it only takes a minute.
-
-## First-Time Contributors
-
-New to the project? Look for issues labeled:
-
-- [`good first issue`](https://github.com/alibaba/open-code-review/labels/good%20first%20issue) — Small, well-scoped tasks ideal for getting started.
-- [`help wanted`](https://github.com/alibaba/open-code-review/labels/help%20wanted) — Issues where we'd appreciate community help.
-
-Some good areas to start:
-
-- Improving error messages and CLI output
-- Writing tests for untested code paths
-- Documentation improvements
-
-## Community
-
-- **Bug Reports** — [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-- **Feature Suggestions** — [GitHub Discussions (Ideas)](https://github.com/alibaba/open-code-review/discussions/categories/ideas) or [Feature Request Issue](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml)
-- **Questions & Help** — If you have any questions about using OpenCodeReview, feel free to ask in [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions)
+1. Disclose in the initial issue or pull request that you used AI/LLM, naming the tools or models you used.
+2. Understand every line the model wrote and what it changed.
+3. Review all AI-generated code, text, and other content before asking for review.
+4. Do not submit repeated `AI generated -> fixed -> fixed -> fixed` cycles; clean up the result first.
+5. Answer reviewer questions yourself. AI may translate or polish wording, but the explanation must be yours.
+6. Do not attribute commits to AI/LLM, including through `Assisted-by`, `Co-developed-by`, or similar trailers.
+7. Keep commit messages short; put important context in the pull request description.
+8. If you cannot follow these rules, do not submit the change.
 
 ## License
 
-By contributing to OpenCodeReview, you agree that your contributions will be licensed under the [Apache License 2.0](LICENSE).
+By contributing, you agree that your contributions are licensed under the [Apache License 2.0](LICENSE).

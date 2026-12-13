@@ -6,6 +6,8 @@ sidebar:
 
 Birlikte sunulan komutu yükleyerek OCR'yi [Claude Code](https://docs.anthropic.com/en/docs/claude-code) içinde uçtan uca çalıştırın: farkı inceleyin, bulguları sınıflandırın ve uygulanmaya değer düzeltmeleri otomatik uygulayın.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## Depoda neler var? {#what-ships-in-the-repo}
 
 Depo, [`plugins/open-code-review/claude-code/`](https://github.com/alibaba/open-code-review/tree/main/plugins/open-code-review/claude-code) altında bir Claude Code eklentisi içerir. Komut istemi [`plugins/open-code-review/claude-code/commands/review.md`](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/claude-code/commands/review.md) dosyasındadır ve aşağıdaki iş akışının esas kaynağıdır.

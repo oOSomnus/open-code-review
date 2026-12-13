@@ -75,6 +75,7 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 | `ocr config unset custom_providers.<name>` | —                                                    | Delete a custom provider (clears active `provider`/`model` if it was active). |
 | `ocr config provider`                      | —                                                    | Interactive provider-setup TUI.                                               |
 | `ocr config model`                         | —                                                    | Interactive model-selection TUI.                                              |
+| `ocr tui`                                  | —                                                    | Open the interactive workbench (also opened by bare `ocr` on a terminal).     |
 | `ocr llm test`                             | —                                                    | Send a small chat request to verify the configured endpoint.                  |
 | `ocr llm providers`                        | —                                                    | List all built-in LLM providers.                                              |
 | `ocr pi install`                           | —                                                    | Install the pinned Pi SDK (Node.js and npm required).                         |
@@ -758,6 +759,18 @@ provider` or non-interactively with `ocr config set provider <name>`.
 | Flag     | Default | Description                                                                     |
 | -------- | ------- | ------------------------------------------------------------------------------- |
 | `--json` | `false` | Emit provider metadata and model catalogs as a JSON array instead of the table. |
+
+## `ocr tui`
+
+```text
+ocr tui
+```
+
+Opens an interactive workbench for review, scan, sessions, reports, and provider setup in one screen. The same workbench opens when `ocr` runs with no arguments and no flags and both stdin and stdout are terminals; redirected streams keep the old behavior and print help instead. `TERM=dumb` disables it.
+
+On the home screen, the up and down arrows move, Enter opens, Ctrl+K searches operations, and `q` quits. The entries are Review changes, Scan files, Sessions, Reports, Providers & models, Other tools, and Search operations.
+
+The workbench runs the same OCR operations as the explicit subcommands. Scripts should keep calling `ocr review`, `ocr scan`, and the other subcommands; bare `ocr` is not a scripting entry point. Explicit `ocr tui` exits non-zero with `tui requires an interactive terminal` when stdin or stdout is redirected.
 
 ## `ocr pi`
 

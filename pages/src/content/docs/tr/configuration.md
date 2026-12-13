@@ -86,6 +86,39 @@ Yerleşik sağlayıcıların model listeleri, `ocr config model` için öneridir
 
 Varsayılan MiniMax isteği, [MiniMax API varsayılanlarının](https://platform.minimax.io/docs/api-reference/text-openai-api) uygulanması için `thinking` ve `reasoning_effort` alanlarını göndermez. M4 ve Flash, uyarlamalı düşünme gerektirir ve varsayılan çaba düzeyi `max` olur. `extra_body` ile `thinking: {"type":"adaptive"}` ve `low`, `medium`, `high`, `xhigh` veya `max` değerli `reasoning_effort` kullanılabilir. M3 ayrıca `thinking: {"type":"disabled"}` destekler. Kaydedilmiş `extra_body` ayarları korunur; M4 veya Flash'a geçerken varsa `thinking: {"type":"disabled"}` ayarını kaldırın.
 
+### Pi sağlayıcıları (API anahtarları ve abonelikler) {#pi-providers-api-keys-and-subscriptions}
+
+OCR, bir çalıştırmayı yerleşik bir ön ayar yerine [Pi](https://pi.dev) sağlayıcı kataloğu üzerinden yönlendirebilir. Pi, birlikte gönderdiği her sağlayıcıyı ve modeli API anahtarları, abonelik OAuth'u ve ortamdaki bulut kimlik bilgileriyle sunar; böylece aynı sağlayıcı, hâlihazırda kullandığınız kimlik doğrulama yöntemiyle çalışır.
+
+Pi birlikte gelmez. Sabitlenmiş SDK'yı bir kez yükleyin (Node.js >= 22.19.0 ve npm gerekir), ardından sağlayıcıları keşfedin ve kimlik doğrulayın. Node.js, inceleme sırasında yüklenen köprüyü de çalıştırır; yerleşik sağlayıcılar bunu gerektirmez.
+
+```bash
+ocr pi install
+ocr pi providers                 # every provider the pinned SDK exposes
+ocr pi models anthropic          # chat models for one provider
+ocr pi login anthropic           # subscription sign-in; add --api-key for a key
+ocr pi status anthropic          # credential readiness, as JSON
+```
+
+Bir Pi sağlayıcısını `pi:` önekiyle ve `ocr pi models` listesinden herhangi bir model kimliğiyle seçin:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+Yalnızca tek bir çalıştırma için aynı seçimi komut satırında belirtin:
+
+```bash
+ocr review --provider pi:openai-codex --model gpt-5.4-codex --format json
+```
+
+Pi kimlik bilgilerini kendi ajan dizininde (`~/.pi/agent` veya `PI_CODING_AGENT_DIR` ile belirtilen dizin) tutar; böylece mevcut bir Pi oturumu kopyalanmak yerine yeniden kullanılır. Sağlayıcının ortam değişkenleri de çalışır: örneğin kayıtlı anahtar yoksa `OPENAI_API_KEY` kullanılır. `ocr pi logout <provider>` diğerlerine dokunmadan bir sağlayıcıyı kaldırır ve `ocr pi login` süresi dolmuş OAuth belirtecini sonraki istekte yeniler.
+
+Tam olarak `pi:<provider>` adlı bir `custom_providers` girdisi Pi'nin önüne geçer; bu nedenle mevcut bir yapılandırma asla başka yere yönlendirilmez. Bu adı Pi'ye geçirmek için önce özel girdiyi kaldırın.
+
+Sorun giderme: `ocr pi status <provider>` kimlik bilgisi durumunu bildirir ve hazır değilse sıfırdan farklı çıkar. İnceleme hataları düzeltmelerini sağlayan komuta işaret eder: eksik SDK için `ocr pi install`, kimlik bilgileri için `ocr pi login`, bilinmeyen model için `ocr pi models`. Hasarlı yükleme dizini üzerine yazılmak yerine bildirilir; dizini kaldırıp `ocr pi install` komutunu yeniden çalıştırın.
+
 ## ChatGPT ile giriş önizlemesi {#sign-in-with-chatgpt-preview}
 
 Bu önizleme, herkese açık Responses API için yerleşik `chatgpt` sağlayıcısını ekler. API anahtarı ortam değişkeni yoktur. Giriş, onay ve kullanım kısıtları için [ChatGPT önizleme kılavuzuna](../chatgpt-preview/) bakın.
@@ -359,10 +392,10 @@ Yapılandırma dosyasını değiştirmeden yalnızca bu incelemenin yorumların�
 OCR_LANGUAGE=Japanese ocr review
 ```
 
-Sonraki incelemelerde Türkçe yorum almak istiyorsanız bunun yerine dili dosyaya kaydedin:
+Sonraki incelemeler için bunun yerine dili dosyaya kaydedin:
 
 ```bash
-ocr config set language Türkçe
+ocr config set language Chinese
 ```
 
 Dosyadaki `language` değeri boş değilse `OCR_LANGUAGE` değişkeninden önce gelir. İkisi de bir dil belirtmiyorsa yorumlar İngilizce yazılır.

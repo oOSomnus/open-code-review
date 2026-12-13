@@ -43,7 +43,7 @@ const path = require("path");
 // Configuration
 // ---------------------------------------------------------------------------
 
-const REPO_SLUG = "alibaba/open-code-review";
+const REPO_SLUG = "oOSomnus/open-code-review";
 
 // Directories never scanned for links: VCS internals, installed/built output,
 // editor state, and binary assets. `imgs/` holds only images, and coverage.out
