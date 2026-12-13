@@ -33,6 +33,7 @@ type scanOptions struct {
 	audience              string
 	outputPath            string
 	background            string
+	outputTemp            bool
 	concurrency           int
 	concurrentTaskTimeout int
 	maxTools              int
@@ -46,6 +47,7 @@ type scanOptions struct {
 	maxTokensBudget       int
 	provider              string
 	model                 string
+	modelEffort           string
 	resume                string
 }
 
@@ -112,7 +114,12 @@ func executeScan(opts scanOptions) error {
 }
 
 func executeScanContext(ctx context.Context, opts scanOptions) (retErr error) {
-	out, closeOut, err := resolveOutputWriter(opts.outputPath, opts.outputFormat)
+	outputPath, cleanupReport, err := resolveReportOutput(opts.outputPath, opts.outputTemp, opts.outputFormat)
+	if err != nil {
+		return err
+	}
+	defer cleanupReport()
+	out, closeOut, err := resolveOutputWriter(outputPath, opts.outputFormat)
 	if err != nil {
 		return err
 	}
@@ -174,9 +181,10 @@ func executeScanContext(ctx context.Context, opts scanOptions) (retErr error) {
 		return fmt.Errorf("scan MAIN_TASK.tools: %w", err)
 	}
 	rt, err := loadLLMRuntime(cc.Template, llm.ResolveOptions{
-		Provider: opts.provider,
-		Model:    opts.model,
-		Context:  ctx,
+		Provider:    opts.provider,
+		Model:       opts.model,
+		ModelEffort: opts.modelEffort,
+		Context:     ctx,
 	})
 	if err != nil {
 		return err

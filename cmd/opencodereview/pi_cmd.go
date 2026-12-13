@@ -4,14 +4,87 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"sort"
+	"strings"
 	"text/tabwriter"
+	"time"
 
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
 	"github.com/spf13/cobra"
 )
+
+// piCatalogTimeout bounds one catalog request. A refresh talks to every
+// provider's catalog endpoint, so it needs a deadline even when the caller's
+// context has none.
+const piCatalogTimeout = 30 * time.Second
+
+// normalizePiProvider accepts a bare Pi provider id or a pi:<id> selection and
+// returns the id Pi understands.
+func normalizePiProvider(arg string) (string, error) {
+	selection := arg
+	if !strings.HasPrefix(selection, pibridge.ProviderPrefix) {
+		selection = pibridge.ProviderPrefix + selection
+	}
+	id, _, err := pibridge.ProviderID(selection)
+	return id, err
+}
+
+func listPiProviders(ctx context.Context) ([]pibridge.Provider, error) {
+	response, err := pibridge.Call(ctx, pibridge.Request{Op: pibridge.OpProviders})
+	if err != nil {
+		return nil, err
+	}
+	providers := append([]pibridge.Provider(nil), response.Providers...)
+	sort.Slice(providers, func(i, j int) bool { return providers[i].ID < providers[j].ID })
+	return providers, nil
+}
+
+func listPiModels(ctx context.Context, provider string) ([]pibridge.Model, error) {
+	ctx, cancel := context.WithTimeout(ctx, piCatalogTimeout)
+	defer cancel()
+	response, err := pibridge.Call(ctx, pibridge.Request{Op: pibridge.OpModels, Provider: provider})
+	if err != nil {
+		return nil, err
+	}
+	models := append([]pibridge.Model(nil), response.Models...)
+	sortModels(models)
+	return models, nil
+}
+
+func listPiCatalog(ctx context.Context) ([]pibridge.CatalogEntry, error) {
+	ctx, cancel := context.WithTimeout(ctx, piCatalogTimeout)
+	defer cancel()
+	response, err := pibridge.Call(ctx, pibridge.Request{Op: pibridge.OpCatalog})
+	if err != nil {
+		return nil, err
+	}
+	catalog := append([]pibridge.CatalogEntry(nil), response.Catalog...)
+	for i := range catalog {
+		if catalog[i].Models == nil {
+			catalog[i].Models = []pibridge.Model{}
+		}
+		sortModels(catalog[i].Models)
+	}
+	sort.Slice(catalog, func(i, j int) bool { return catalog[i].Provider.ID < catalog[j].Provider.ID })
+	return catalog, nil
+}
+
+func sortModels(models []pibridge.Model) {
+	sort.Slice(models, func(i, j int) bool { return models[i].ID < models[j].ID })
+}
+
+// modelEffortLabel appends the levels Pi declares for a model, so the catalog
+// output tells the user which values `--model-effort` can actually use.
+func modelEffortLabel(model pibridge.Model) string {
+	if len(model.ThinkingLevels) == 0 {
+		return ""
+	}
+	return "  (effort: " + strings.Join(model.ThinkingLevels, ", ") + ")"
+}
 
 var piCmd = &cobra.Command{
 	Use:   "pi",
@@ -33,7 +106,8 @@ Install with Node.js >=22.19.0 and npm:
 }
 
 var (
-	piJSON          bool
+	piProvidersJSON bool
+	piModelsJSON    bool
 	piLoginAPIKey   bool
 	piLoginNoBrowse bool
 )
@@ -52,13 +126,11 @@ var piProvidersCmd = &cobra.Command{
 	Short: "List providers the installed Pi SDK exposes",
 	Args:  cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		response, err := pibridge.Call(cmd.Context(), pibridge.Request{Op: pibridge.OpProviders})
+		providers, err := listPiProviders(cmd.Context())
 		if err != nil {
 			return err
 		}
-		providers := append([]pibridge.Provider(nil), response.Providers...)
-		sort.Slice(providers, func(i, j int) bool { return providers[i].ID < providers[j].ID })
-		if piJSON {
+		if piProvidersJSON {
 			if providers == nil {
 				providers = []pibridge.Provider{}
 			}
@@ -77,21 +149,32 @@ var piProvidersCmd = &cobra.Command{
 }
 
 var piModelsCmd = &cobra.Command{
-	Use:   "models <provider>",
-	Short: "List chat models for one Pi provider",
-	Args:  exactArgs(1),
+	Use:   "models [provider]",
+	Short: "List chat models for one Pi provider, or every provider",
+	Args:  maximumArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
-		id, _, err := pibridge.ProviderID(pibridge.ProviderPrefix + args[0])
+		if len(args) == 0 {
+			catalog, err := listPiCatalog(cmd.Context())
+			if err != nil {
+				return err
+			}
+			if piModelsJSON {
+				if catalog == nil {
+					catalog = []pibridge.CatalogEntry{}
+				}
+				return json.NewEncoder(cmd.OutOrStdout()).Encode(catalog)
+			}
+			return printPiCatalog(cmd.OutOrStdout(), cmd.ErrOrStderr(), catalog)
+		}
+		id, err := normalizePiProvider(args[0])
 		if err != nil {
 			return err
 		}
-		response, err := pibridge.Call(cmd.Context(), pibridge.Request{Op: pibridge.OpModels, Provider: id})
+		models, err := listPiModels(cmd.Context(), id)
 		if err != nil {
 			return err
 		}
-		models := append([]pibridge.Model(nil), response.Models...)
-		sort.Slice(models, func(i, j int) bool { return models[i].ID < models[j].ID })
-		if piJSON {
+		if piModelsJSON {
 			if models == nil {
 				models = []pibridge.Model{}
 			}
@@ -103,10 +186,40 @@ var piModelsCmd = &cobra.Command{
 		}
 		w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
 		for _, model := range models {
-			fmt.Fprintf(w, "%s\t%s\n", model.ID, model.Name)
+			fmt.Fprintf(w, "%s\t%s\n", model.ID, model.Name+modelEffortLabel(model))
 		}
 		return w.Flush()
 	},
+}
+
+// printPiCatalog renders the grouped catalog. Each provider header names the
+// provider exactly, and an empty group says so rather than disappearing.
+func printPiCatalog(out, errOut io.Writer, catalog []pibridge.CatalogEntry) error {
+	if len(catalog) == 0 {
+		fmt.Fprintln(errOut, "The installed Pi SDK exposes no providers.")
+		return nil
+	}
+	for i, entry := range catalog {
+		if i > 0 {
+			fmt.Fprintln(out)
+		}
+		fmt.Fprintf(out, "%s\t%s\n", entry.Provider.ID, entry.Provider.Name)
+		if len(entry.Models) == 0 {
+			fmt.Fprintln(out, "  (no chat models)")
+		} else {
+			w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
+			for _, model := range entry.Models {
+				fmt.Fprintf(w, "  %s\t%s\n", model.ID, model.Name+modelEffortLabel(model))
+			}
+			if err := w.Flush(); err != nil {
+				return err
+			}
+		}
+		if entry.RefreshFailed {
+			fmt.Fprintln(out, "  catalog refresh failed; showing cached models")
+		}
+	}
+	return nil
 }
 
 var piLoginCmd = &cobra.Command{
@@ -157,8 +270,8 @@ var piStatusCmd = &cobra.Command{
 }
 
 func init() {
-	piProvidersCmd.Flags().BoolVar(&piJSON, "json", false, "Output provider data as JSON")
-	piModelsCmd.Flags().BoolVar(&piJSON, "json", false, "Output model data as JSON")
+	piProvidersCmd.Flags().BoolVar(&piProvidersJSON, "json", false, "Output provider data as JSON")
+	piModelsCmd.Flags().BoolVar(&piModelsJSON, "json", false, "Output model data as JSON")
 	piLoginCmd.Flags().BoolVar(&piLoginAPIKey, "api-key", false, "Save an API key instead of signing in with an account")
 	piLoginCmd.Flags().BoolVar(&piLoginNoBrowse, "no-browser", false, "Do not open a browser; use another sign-in method, e.g. device code")
 	piCmd.AddCommand(piInstallCmd)

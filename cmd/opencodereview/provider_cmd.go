@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -152,7 +153,7 @@ func applyManualConfig(configPath string, cfg *Config, result providerTUIResult)
 	fmt.Printf("Model: %s\n", result.model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -238,7 +239,7 @@ func applyCustomProviderConfig(configPath string, cfg *Config, result providerTU
 	fmt.Printf("Model: %s\n", model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Provider configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -333,7 +334,7 @@ func applyOfficialProviderConfig(configPath string, cfg *Config, result provider
 	fmt.Printf("Model: %s\n", model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Provider configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -358,8 +359,7 @@ func runConfigModel() error {
 		return fmt.Errorf("no provider configured. Run 'ocr config provider' first")
 	}
 	if isPiProviderSelection(cfg, cfg.Provider) {
-		id, _, _ := pibridge.ProviderID(cfg.Provider)
-		return fmt.Errorf("provider %q is a Pi provider; list its models with 'ocr pi models %s' and select one with 'ocr config set model <id>'", cfg.Provider, id)
+		return runPiConfigModel(cfg, configPath)
 	}
 
 	currentModel := ""

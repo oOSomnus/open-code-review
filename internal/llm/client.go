@@ -417,6 +417,7 @@ type ClientConfig struct {
 	URL                   string            // Full API endpoint URL
 	APIKey                string            // Bearer token / API key
 	Model                 string            // Default model override
+	ModelEffort           string            // Reasoning effort; "" sends no effort field
 	AuthHeader            string            // Auth header name: "x-api-key", "authorization", or empty for protocol default
 	Timeout               time.Duration     // Request timeout
 	ExtraBody             map[string]any    // Vendor-specific fields merged into every request body
@@ -507,6 +508,7 @@ func NewLLMClient(ep ResolvedEndpoint, collector *RetryCollector, raw *RawHolder
 		URL:                   ep.URL,
 		APIKey:                ep.Token,
 		Model:                 ep.Model,
+		ModelEffort:           ep.ModelEffort,
 		AuthHeader:            ep.AuthHeader,
 		Timeout:               ep.Timeout,
 		ExtraBody:             ep.ExtraBody,
@@ -713,6 +715,11 @@ func (c *OpenAIClient) CompletionsWithCtx(ctx context.Context, req ChatRequest) 
 			continue
 		}
 		opts = append(opts, openaiopt.WithJSONSet(k, v))
+	}
+	// Appended after extra_body so a model-level setting wins over the same key
+	// there; other keys in the object stay untouched.
+	if c.cfg.ModelEffort != "" {
+		opts = append(opts, openaiopt.WithJSONSet("reasoning_effort", c.cfg.ModelEffort))
 	}
 	if stream, ok := c.cfg.ExtraBody["stream"].(bool); ok && stream {
 		if streamOptions, ok := c.cfg.ExtraBody["stream_options"]; !ok {
@@ -1553,6 +1560,9 @@ func (c *AnthropicClient) CompletionsWithCtx(ctx context.Context, req ChatReques
 			}
 		}
 		opts = append(opts, option.WithJSONSet(k, v))
+	}
+	if c.cfg.ModelEffort != "" {
+		opts = append(opts, option.WithJSONSet("output_config.effort", c.cfg.ModelEffort))
 	}
 
 	sdkResp, err := c.sdk.Messages.New(ctx, params, opts...)

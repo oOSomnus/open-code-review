@@ -101,6 +101,7 @@ var sessionCompareCmd = &cobra.Command{
 
 var sessionExportRepoDir string
 var sessionExportOutput string
+var sessionExportTemp bool
 
 var sessionExportCmd = &cobra.Command{
 	Use:   "export [flags] [session-id]",
@@ -213,12 +214,14 @@ func init() {
 	sessionCommentsCmd.Flags().StringVar(&sessionCommentsCategory, "category", "", "comma-separated categories to include (e.g. bug, security)")
 	sessionCommentsCmd.RegisterFlagCompletionFunc("severity", completeEnum("critical", "high", "medium", "low"))
 	sessionCommentsCmd.RegisterFlagCompletionFunc("category", completeEnum("bug", "security", "performance", "maintainability", "test", "style", "documentation", "other"))
+	// severity and category accept comma-separated values, so they keep free text.
 
 	sessionCompareCmd.Flags().StringVar(&sessionCompareRepoDir, "repo", "", "root directory of the git repository (default: current dir)")
 	sessionCompareCmd.Flags().BoolVar(&sessionCompareJSON, "json", false, "emit the comparison as JSON")
 
 	sessionExportCmd.Flags().StringVar(&sessionExportRepoDir, "repo", "", "root directory of the git repository (default: current dir)")
 	addOutputPathFlag(sessionExportCmd, &sessionExportOutput)
+	addOutputTempFlag(sessionExportCmd, &sessionExportTemp)
 
 	sessionRmCmd.Flags().StringVar(&sessionRmRepoDir, "repo", "", "only look for the session under this repository (default: every repository)")
 	sessionRmCmd.Flags().BoolVarP(&sessionRmYes, "yes", "y", false, "delete without asking for confirmation")
@@ -258,7 +261,12 @@ func runSessionExport(sessionID string) (retErr error) {
 	}
 	root, encodedRepo := filepath.Split(dir)
 
-	out, closeOut, err := resolveOutputWriter(sessionExportOutput, "html")
+	outputPath, cleanupReport, err := resolveReportOutput(sessionExportOutput, sessionExportTemp, "html")
+	if err != nil {
+		return err
+	}
+	defer cleanupReport()
+	out, closeOut, err := resolveOutputWriter(outputPath, "html")
 	if err != nil {
 		return err
 	}

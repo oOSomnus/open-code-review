@@ -6,9 +6,13 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -275,6 +279,141 @@ func TestSecondTurnPairsEveryToolCall(t *testing.T) {
 	}
 }
 
+func TestLLMConnectionTestOverridesWithoutChangingConfig(t *testing.T) {
+	task, err := testconnection.LoadDefault()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if task.Tool == nil || task.Tool.Name == "" {
+		t.Skip("the default test task offers no tool")
+	}
+
+	var bodies []map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		bodies = append(bodies, body)
+		w.Header().Set("Content-Type", "application/json")
+		if len(bodies) == 1 {
+			_, _ = w.Write([]byte(`{
+				"id":"chatcmpl-probe-1",
+				"object":"chat.completion",
+				"model":"override-model",
+				"choices":[{
+					"index":0,
+					"message":{
+						"role":"assistant",
+						"content":null,
+						"tool_calls":[{"id":"call_1","type":"function","function":{"name":"` + task.Tool.Name + `","arguments":"{}"}}]
+					},
+					"finish_reason":"tool_calls"
+				}],
+				"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}
+			}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{
+			"id":"chatcmpl-probe-2",
+			"object":"chat.completion",
+			"model":"override-model",
+			"choices":[{"index":0,"message":{"role":"assistant","content":"probe ok"},"finish_reason":"stop"}],
+			"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":2}
+		}`))
+	}))
+	defer server.Close()
+
+	path := filepath.Join(t.TempDir(), "config.json")
+	config := `{
+		"provider":"openai",
+		"providers":{"openai":{"api_key":"saved-key","model":"saved-model"}},
+		"custom_providers":{"local":{"url":"` + server.URL + `/v1","protocol":"openai","api_key":"local-key","model":"saved-model"}}
+	}`
+	if err := os.WriteFile(path, []byte(config), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	err = runLLMConnectionTest(context.Background(), path, llm.ResolveOptions{
+		Provider:    "local",
+		Model:       "override-model",
+		ModelEffort: "high",
+	}, &out)
+	if err != nil {
+		t.Fatalf("runLLMConnectionTest: %v\n%s", err, out.String())
+	}
+	if len(bodies) != 2 {
+		t.Fatalf("requests = %d, want the first turn plus the tool-result turn", len(bodies))
+	}
+	for i, body := range bodies {
+		if body["model"] != "override-model" {
+			t.Errorf("request %d model = %v, want the override", i+1, body["model"])
+		}
+		if body["reasoning_effort"] != "high" {
+			t.Errorf("request %d reasoning_effort = %v, want high", i+1, body["reasoning_effort"])
+		}
+	}
+	messages, _ := bodies[1]["messages"].([]any)
+	foundToolResult := false
+	for _, raw := range messages {
+		message, _ := raw.(map[string]any)
+		if message["role"] == "tool" && message["tool_call_id"] == "call_1" {
+			foundToolResult = true
+		}
+	}
+	if !foundToolResult {
+		t.Errorf("second request did not replay the tool result: %v", messages)
+	}
+	for _, want := range []string{"Connection test successful", "Tool-call round trip verified"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output missing %q:\n%s", want, out.String())
+		}
+	}
+
+	after, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Error("the connection probe modified the saved configuration")
+	}
+}
+
+func TestLLMTestCommandPassesOverrides(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("OCR_HOME", home)
+
+	original := runLLMTestPath
+	t.Cleanup(func() { runLLMTestPath = original })
+	var got llm.ResolveOptions
+	runLLMTestPath = func(_ context.Context, _ string, opts llm.ResolveOptions, _ io.Writer) error {
+		got = opts
+		return nil
+	}
+	for name, value := range map[string]string{
+		"provider":     "pi:openai",
+		"model":        "gpt-5.4",
+		"model-effort": "high",
+	} {
+		if err := llmTestCmd.Flags().Set(name, value); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = llmTestCmd.Flags().Set(name, "") })
+	}
+
+	if err := llmTestCmd.RunE(llmTestCmd, nil); err != nil {
+		t.Fatalf("llm test: %v", err)
+	}
+	if got.Provider != "pi:openai" || got.Model != "gpt-5.4" || got.ModelEffort != "high" {
+		t.Errorf("options = %+v, want the flag values", got)
+	}
+}
+
 func TestLLMTestCommand_UsesDefaultConfigPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -283,7 +422,7 @@ func TestLLMTestCommand_UsesDefaultConfigPath(t *testing.T) {
 	original := runLLMTestPath
 	t.Cleanup(func() { runLLMTestPath = original })
 	var gotPath string
-	runLLMTestPath = func(configPath string) error {
+	runLLMTestPath = func(_ context.Context, configPath string, _ llm.ResolveOptions, _ io.Writer) error {
 		gotPath = configPath
 		return nil
 	}

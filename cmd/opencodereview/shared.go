@@ -364,6 +364,7 @@ func loadLLMRuntime(tpl *template.Template, resolveOpts llm.ResolveOptions) (*ll
 			EndpointHost: endpointHost(ep),
 			Language:     lang,
 			Timeout:      ep.Timeout,
+			ModelEffort:  ep.ModelEffort,
 		},
 	}, nil
 }
@@ -836,6 +837,52 @@ func (w *lazyFileWriter) Close() error {
 // Fail-fast checks (directory target, missing parent) run here without
 // creating or truncating anything; deeper errors (permissions, disk) surface
 // on the first Write and fail the command non-zero.
+
+// tempReportPath creates the private directory that holds one temporary report
+// and returns the absolute report path inside it. The caller publishes the
+// report with resolveOutputWriter; the directory outlives this process so the
+// user can open the result after ocr exits.
+func tempReportPath(format string) (string, error) {
+	ext, ok := map[string]string{
+		"text":  ".txt",
+		"json":  ".json",
+		"sarif": ".sarif",
+		"html":  ".html",
+	}[strings.ToLower(strings.TrimSpace(format))]
+	if !ok {
+		return "", fmt.Errorf("unsupported temporary report format %q", format)
+	}
+	dir, err := os.MkdirTemp("", "ocr-report-")
+	if err != nil {
+		return "", fmt.Errorf("create temporary report directory: %w", err)
+	}
+	return filepath.Join(dir, "report"+ext), nil
+}
+
+// cleanupTempReport removes the directory tempReportPath created when no report
+// was published in it. os.Remove only succeeds on an empty directory, so a
+// published report and anything else written there keep their parent.
+func cleanupTempReport(path string) {
+	if _, err := os.Stat(path); err == nil {
+		return
+	}
+	_ = os.Remove(filepath.Dir(path))
+}
+
+// resolveReportOutput maps --output-temp onto the output path the existing
+// writer already understands. cleanup is a no-op unless a temporary path was
+// allocated, and must run after the writer is closed.
+func resolveReportOutput(outputPath string, outputTemp bool, format string) (string, func(), error) {
+	if !outputTemp {
+		return outputPath, func() {}, nil
+	}
+	path, err := tempReportPath(format)
+	if err != nil {
+		return "", nil, err
+	}
+	return path, func() { cleanupTempReport(path) }, nil
+}
+
 func resolveOutputWriter(path, format string) (io.Writer, func() error, error) {
 	if path == "" || path == "-" {
 		return os.Stdout, func() error { return nil }, nil

@@ -40,6 +40,17 @@ func minimumArgs(n int) cobra.PositionalArgs {
 	}
 }
 
+// rangeArgs behaves like cobra.RangeArgs(min, max) but reports a wrong count
+// with the command's own usage information.
+func rangeArgs(minimum, maximum int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) >= minimum && len(args) <= maximum {
+			return nil
+		}
+		return argCountError(cmd, fmt.Sprintf("requires between %d and %d argument(s)", minimum, maximum))
+	}
+}
+
 // maximumArgs behaves like cobra.MaximumNArgs(n) but reports too many arguments
 // with the command's own usage information.
 func maximumArgs(n int) cobra.PositionalArgs {

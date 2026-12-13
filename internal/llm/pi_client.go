@@ -29,14 +29,15 @@ type piTurn struct {
 // piClient adapts the bridge to OCR's LLMClient contract. Each request starts
 // and reaps its own bridge process; OCR keeps running the tools.
 type piClient struct {
-	providerID string
-	model      string
-	timeout    time.Duration
+	providerID  string
+	model       string
+	modelEffort string
+	timeout     time.Duration
 }
 
 func newPiClient(ep ResolvedEndpoint) LLMClient {
 	id, _, _ := pibridge.ProviderID(ep.Provider)
-	return &piClient{providerID: id, model: ep.Model, timeout: ep.Timeout}
+	return &piClient{providerID: id, model: ep.Model, modelEffort: ep.ModelEffort, timeout: ep.Timeout}
 }
 
 // piModelRequiredError is shared by the resolver and the client so both point
@@ -45,17 +46,10 @@ func piModelRequiredError(provider string) error {
 	return fmt.Errorf("Pi provider %q requires a model; pass --model or run 'ocr config set model <id>'", provider)
 }
 
-func (c *piClient) CompletionsWithCtx(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
-	model := req.Model
-	if model == "" {
-		model = c.model
-	}
-	if model == "" {
-		return nil, piModelRequiredError(pibridge.ProviderPrefix + c.providerID)
-	}
+func (c *piClient) buildRequest(ctx context.Context, req ChatRequest, model string) (pibridge.Request, error) {
 	messages, err := piRequestMessages(req.Messages)
 	if err != nil {
-		return nil, err
+		return pibridge.Request{}, err
 	}
 	request := pibridge.Request{
 		Op:          pibridge.OpComplete,
@@ -67,9 +61,25 @@ func (c *piClient) CompletionsWithCtx(ctx context.Context, req ChatRequest) (*Ch
 		Temperature: req.Temperature,
 		MaxTokens:   req.MaxTokens,
 		SessionID:   piSessionID(ctx, req.SessionID),
+		Reasoning:   c.modelEffort,
 	}
 	if request.ToolChoice != "" && request.ToolChoice != "auto" && request.ToolChoice != "none" {
-		return nil, fmt.Errorf("tool choice %q is not supported by the Pi backend", request.ToolChoice)
+		return pibridge.Request{}, fmt.Errorf("tool choice %q is not supported by the Pi backend", request.ToolChoice)
+	}
+	return request, nil
+}
+
+func (c *piClient) CompletionsWithCtx(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
+	model := req.Model
+	if model == "" {
+		model = c.model
+	}
+	if model == "" {
+		return nil, piModelRequiredError(pibridge.ProviderPrefix + c.providerID)
+	}
+	request, err := c.buildRequest(ctx, req, model)
+	if err != nil {
+		return nil, err
 	}
 	callerCtx := ctx
 	ctx, cancel := c.requestContext(ctx)

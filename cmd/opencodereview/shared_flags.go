@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/alibaba/open-code-review/internal/config/template"
+	"github.com/alibaba/open-code-review/internal/llm"
 	"github.com/spf13/cobra"
 )
 
@@ -34,8 +35,8 @@ func addBackgroundFlags(cmd *cobra.Command, background, backgroundFile *string) 
 func addOutputFlags(cmd *cobra.Command, format, audience *string) {
 	cmd.Flags().StringVarP(format, "format", "f", "text", "output format: text, json, or sarif (sarif is not supported with --preview)")
 	cmd.Flags().StringVar(audience, "audience", "human", "output audience: human (show progress; on stderr for json/sarif) or agent (summary only)")
-	cmd.RegisterFlagCompletionFunc("format", completeEnum("text", "json", "sarif"))
-	cmd.RegisterFlagCompletionFunc("audience", completeEnum("human", "agent"))
+	registerStaticFlagChoices(cmd, "format", "text", "json", "sarif")
+	registerStaticFlagChoices(cmd, "audience", "human", "agent")
 }
 
 // addOutputPathFlag registers --output/-o: write results to a UTF-8 file
@@ -43,6 +44,14 @@ func addOutputFlags(cmd *cobra.Command, format, audience *string) {
 // the first write so a failed run never truncates an existing file.
 func addOutputPathFlag(cmd *cobra.Command, target *string) {
 	cmd.Flags().StringVarP(target, "output", "o", "", "write results to a UTF-8 file (default: stdout; '-' also means stdout)")
+}
+
+// addOutputTempFlag registers --output-temp: write the report to a new file
+// under the system temporary directory. It is exclusive with --output so one
+// destination is always unambiguous.
+func addOutputTempFlag(cmd *cobra.Command, target *bool) {
+	cmd.Flags().BoolVar(target, "output-temp", false, "write results to a new file under the system temporary directory")
+	cmd.MarkFlagsMutuallyExclusive("output", "output-temp")
 }
 
 func addExcludeFlag(cmd *cobra.Command, target *string) {
@@ -72,10 +81,36 @@ func addPreviewFlag(cmd *cobra.Command, target *bool) {
 	cmd.Flags().BoolVarP(target, "preview", "p", false, "preview which files will be reviewed without running the LLM")
 }
 
+// addModelEffortFlag registers --model-effort: the reasoning level sent to the
+// model. It is unrelated to --effort, which controls OCR's own review rounds.
+func addModelEffortFlag(cmd *cobra.Command, target *string) {
+	cmd.Flags().StringVar(target, "model-effort", "", "reasoning effort for this run: default | minimal | low | medium | high | xhigh | max (\"\" = saved preference or provider default)")
+	registerStaticFlagChoices(cmd, "model-effort", append([]string{llm.ModelEffortDefault}, llm.ModelEffortLevels...)...)
+}
+
 func completeEnum(values ...string) func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 	return func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		return values, cobra.ShellCompDirectiveNoFileComp
 	}
+}
+
+// registerStaticFlagChoices records a closed value set on the flag itself so
+// the workbench builds the same choice control as shell completion offers.
+func registerStaticFlagChoices(cmd *cobra.Command, name string, values ...string) {
+	flag := cmd.Flags().Lookup(name)
+	if flag == nil {
+		flag = cmd.PersistentFlags().Lookup(name)
+	}
+	if flag == nil {
+		flag = cmd.InheritedFlags().Lookup(name)
+	}
+	if flag != nil {
+		if flag.Annotations == nil {
+			flag.Annotations = map[string][]string{}
+		}
+		flag.Annotations["ocr.static-enum"] = []string{strings.Join(values, ",")}
+	}
+	_ = cmd.RegisterFlagCompletionFunc(name, completeEnum(values...))
 }
 
 // --- Validation functions ---
@@ -167,6 +202,11 @@ func validateReviewOptions(opts *reviewOptions) error {
 			return fmt.Errorf("--effort: %w", err)
 		}
 	}
+	if opts.modelEffort != "" {
+		if _, err := llm.ParseModelEffort(opts.modelEffort); err != nil {
+			return fmt.Errorf("--model-effort: %w", err)
+		}
+	}
 	return nil
 }
 
@@ -194,6 +234,11 @@ func validateScanOptions(opts *scanOptions) error {
 	if opts.maxTokensBudget < 0 {
 		return fmt.Errorf("--max-tokens-budget must be a non-negative integer (0 means unlimited)")
 	}
+	if opts.modelEffort != "" {
+		if _, err := llm.ParseModelEffort(opts.modelEffort); err != nil {
+			return fmt.Errorf("--model-effort: %w", err)
+		}
+	}
 	return nil
 }
 
@@ -218,12 +263,14 @@ func registerReviewFlags(cmd *cobra.Command, opts *reviewOptions) {
 	addExcludeFlag(cmd, &opts.excludes)
 	addOutputFlags(cmd, &opts.outputFormat, &opts.audience)
 	addOutputPathFlag(cmd, &opts.outputPath)
+	addOutputTempFlag(cmd, &opts.outputTemp)
 	addConcurrencyFlags(cmd, &opts.concurrency, &opts.concurrentTaskTimeout, &opts.maxTools, &opts.maxGitProcs, &opts.maxTokens, &opts.maxTokensBudget)
 	addBackgroundFlags(cmd, &opts.background, &opts.backgroundFile)
 	addProviderFlag(cmd, &opts.provider)
 	addModelFlag(cmd, &opts.model)
 	cmd.Flags().StringVar(&opts.effort, "effort", "", "review effort preset: low | medium | high (\"\" = configured or default medium)")
-	cmd.RegisterFlagCompletionFunc("effort", completeEnum(template.EffortNames()...))
+	registerStaticFlagChoices(cmd, "effort", template.EffortNames()...)
+	addModelEffortFlag(cmd, &opts.modelEffort)
 	cmd.Flags().BoolVar(&opts.noFilter, "no-filter", false, "keep all review comments without LLM post-filtering")
 	cmd.Flags().IntVar(&opts.analysisMaxTokensBudget, "analysis-max-tokens-budget", 0, "cap total input and output tokens for Analysis only (0 = unlimited)")
 	cmd.Flags().BoolVar(&opts.analysis, "analysis", false, "include Behavior, Impact, and maintainer decisions (workspace snapshot, commit, or range; text/json); incomplete Analysis warns without changing the Review exit status")
@@ -238,6 +285,7 @@ func registerScanFlags(cmd *cobra.Command, opts *scanOptions) {
 	addExcludeFlag(cmd, &opts.excludes)
 	addOutputFlags(cmd, &opts.outputFormat, &opts.audience)
 	addOutputPathFlag(cmd, &opts.outputPath)
+	addOutputTempFlag(cmd, &opts.outputTemp)
 	cmd.Flags().IntVar(&opts.concurrency, "concurrency", 8, "max concurrent subtasks")
 	cmd.Flags().IntVar(&opts.concurrentTaskTimeout, "timeout", 15, taskTimeoutHelp)
 	cmd.Flags().IntVar(&opts.maxTools, "max-tools", 0, "max tool call rounds per subtask; only takes effect when greater than template default")
@@ -253,7 +301,8 @@ func registerScanFlags(cmd *cobra.Command, opts *scanOptions) {
 	addProviderFlag(cmd, &opts.provider)
 	addModelFlag(cmd, &opts.model)
 	cmd.Flags().StringVar(&opts.resume, "resume", "", "resume from a previous scan session id")
-	cmd.RegisterFlagCompletionFunc("batch", completeEnum("none", "by-language", "by-directory"))
+	addModelEffortFlag(cmd, &opts.modelEffort)
+	registerStaticFlagChoices(cmd, "batch", "none", "by-language", "by-directory")
 }
 
 // registerDelegateFlags registers all delegate shared flags on cmd, binding to opts.
@@ -265,5 +314,5 @@ func registerDelegateFlags(cmd *cobra.Command, opts *delegateOptions) {
 	addBackgroundFlags(cmd, &opts.background, &opts.backgroundFile)
 	cmd.Flags().IntVar(&opts.maxGitProcs, "max-git-procs", 16, "max concurrent git subprocesses")
 	cmd.Flags().StringVarP(&opts.format, "format", "f", "text", "output format: text or json (sarif is not supported by delegate mode)")
-	cmd.RegisterFlagCompletionFunc("format", completeEnum("text", "json"))
+	registerStaticFlagChoices(cmd, "format", "text", "json")
 }

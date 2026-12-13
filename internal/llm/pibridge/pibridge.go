@@ -96,12 +96,14 @@ type Request struct {
 	Temperature *float64  `json:"temperature,omitempty"`
 	MaxTokens   int       `json:"maxTokens,omitempty"`
 	SessionID   string    `json:"sessionId,omitempty"`
+	Reasoning   string    `json:"reasoning,omitempty"`
 }
 
 // Operations understood by the bridge.
 const (
 	OpProviders = "providers"
 	OpModels    = "models"
+	OpCatalog   = "catalog"
 	OpComplete  = "complete"
 )
 
@@ -132,11 +134,12 @@ type Tool struct {
 // Response is the bridge envelope. Exactly one payload field is set unless the
 // response carries an error.
 type Response struct {
-	Version    int          `json:"version"`
-	Providers  []Provider   `json:"providers,omitempty"`
-	Models     []Model      `json:"models,omitempty"`
-	Completion *Completion  `json:"completion,omitempty"`
-	Error      *BridgeError `json:"error,omitempty"`
+	Version    int            `json:"version"`
+	Providers  []Provider     `json:"providers,omitempty"`
+	Models     []Model        `json:"models,omitempty"`
+	Catalog    []CatalogEntry `json:"catalog,omitempty"`
+	Completion *Completion    `json:"completion,omitempty"`
+	Error      *BridgeError   `json:"error,omitempty"`
 }
 
 // Provider is one built-in provider and the auth methods it declares.
@@ -147,10 +150,22 @@ type Provider struct {
 	OAuth  bool   `json:"oauth"`
 }
 
-// Model is one chat model offered by a provider.
+// Model is one chat model offered by a provider. ThinkingLevels lists the
+// reasoning levels Pi reports as supported for the model; an empty list means
+// the model exposes no selectable level.
 type Model struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID             string   `json:"id"`
+	Name           string   `json:"name"`
+	ThinkingLevels []string `json:"thinkingLevels,omitempty"`
+}
+
+// CatalogEntry is one provider and its chat models, as returned by the catalog
+// operation. RefreshFailed marks a provider whose remote catalog refresh
+// failed; the models it carries are the runtime's last known set.
+type CatalogEntry struct {
+	Provider      Provider `json:"provider"`
+	Models        []Model  `json:"models"`
+	RefreshFailed bool     `json:"refreshFailed,omitempty"`
 }
 
 // Completion is one model turn.

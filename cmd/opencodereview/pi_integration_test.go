@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alibaba/open-code-review/internal/llm"
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
 )
 
@@ -85,7 +86,7 @@ func TestPiIntegration(t *testing.T) {
 	t.Run("api key", func(t *testing.T) {
 		writePiJSON(t, configPath, map[string]any{"provider": "pi:openai", "model": "ocr-model"})
 		out := captureStdout(t, func() {
-			if err := runLLMTestWithConfigPath(configPath); err != nil {
+			if err := runLLMConnectionTest(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 				t.Fatalf("ocr llm test: %v", err)
 			}
 		})
@@ -141,7 +142,7 @@ func TestPiIntegration(t *testing.T) {
 		}
 
 		out := captureStdout(t, func() {
-			if err := runLLMTestWithConfigPath(configPath); err != nil {
+			if err := runLLMConnectionTest(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 				t.Fatalf("ocr llm test (codex): %v", err)
 			}
 		})

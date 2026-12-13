@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/alibaba/open-code-review/internal/config/template"
 	"github.com/alibaba/open-code-review/internal/llm"
@@ -92,11 +93,29 @@ var configModelCmd = &cobra.Command{
 	},
 }
 
+var configModelEffortCmd = &cobra.Command{
+	Use:   "model-effort <provider> <model> [<level>]",
+	Short: "Show or set the saved reasoning effort for one provider/model",
+	Long: "Manage the reasoning effort saved per provider and model.\n\n" +
+		"Levels: default | minimal | low | medium | high | xhigh | max.\n" +
+		"With no level, the effective saved value is printed. With 'default', the entry is removed.\n" +
+		"This changes no active provider or model and never contacts a provider.\n\n" +
+		"Pi models accept only the levels their catalog declares; run 'ocr llm test' to verify a level.",
+	Example: "  ocr config model-effort pi:openai gpt-5.4 high\n" +
+		"  ocr config model-effort pi:openai gpt-5.4\n" +
+		"  ocr config model-effort pi:openai gpt-5.4 default",
+	Args: rangeArgs(2, 3),
+	RunE: func(cmd *cobra.Command, args []string) error {
+		return runConfigModelEffort(args[0], args[1], args[2:]...)
+	},
+}
+
 func init() {
 	configCmd.AddCommand(configSetCmd)
 	configCmd.AddCommand(configUnsetCmd)
 	configCmd.AddCommand(configProviderCmd)
 	configCmd.AddCommand(configModelCmd)
+	configCmd.AddCommand(configModelEffortCmd)
 }
 
 // Default config file location: ~/.opencodereview/config.json
@@ -109,21 +128,8 @@ func defaultConfigPath() (string, error) {
 }
 
 func runConfigSet(key, value string) error {
-	configPath, err := defaultConfigPath()
+	warning, err := applyConfigSetting(key, value)
 	if err != nil {
-		return err
-	}
-
-	cfg, err := loadOrCreateConfig(configPath)
-	if err != nil {
-		return fmt.Errorf("load config: %w", err)
-	}
-
-	if err := setConfigValue(cfg, key, value); err != nil {
-		return err
-	}
-
-	if err := saveConfig(configPath, cfg); err != nil {
 		return err
 	}
 
@@ -132,10 +138,34 @@ func runConfigSet(key, value string) error {
 		displayValue = maskKey(value)
 	}
 	fmt.Printf("Set %s = %s\n", key, displayValue)
-	if warning := legacyLLMShadowWarning(cfg.Provider, key); warning != "" {
+	if warning != "" {
 		fmt.Fprint(os.Stderr, warning)
 	}
 	return nil
+}
+
+// applyConfigSetting performs one validated config write without printing the
+// value, so the workbench can save credentials without putting them in argv.
+func applyConfigSetting(key, value string) (string, error) {
+	configPath, err := defaultConfigPath()
+	if err != nil {
+		return "", err
+	}
+
+	cfg, err := loadOrCreateConfig(configPath)
+	if err != nil {
+		return "", fmt.Errorf("load config: %w", err)
+	}
+
+	if err := setConfigValue(cfg, key, value); err != nil {
+		return "", err
+	}
+
+	if err := saveConfig(configPath, cfg); err != nil {
+		return "", err
+	}
+
+	return legacyLLMShadowWarning(cfg.Provider, key), nil
 }
 
 // shouldMaskConfigValue reports whether the echoed value of a config key holds a
@@ -145,6 +175,137 @@ func runConfigSet(key, value string) error {
 func shouldMaskConfigValue(key string) bool {
 	normalizedKey := strings.ToLower(strings.ReplaceAll(key, "_", ""))
 	return strings.HasSuffix(normalizedKey, "apikey") || strings.HasSuffix(normalizedKey, "authtoken")
+}
+
+// runConfigModelEffort shows or edits one saved provider/model effort. It is
+// deliberately independent of the active provider/model: preparing a model
+// preference must not switch the configuration being used.
+func runConfigModelEffort(provider, model string, levelArg ...string) error {
+	configPath, err := defaultConfigPath()
+	if err != nil {
+		return err
+	}
+	cfg, err := loadOrCreateConfig(configPath)
+	if err != nil {
+		return fmt.Errorf("load config: %w", err)
+	}
+	if err := validateModelEffortProvider(cfg, provider); err != nil {
+		return err
+	}
+	if err := validateModelEffortModel(model); err != nil {
+		return err
+	}
+
+	stored := ""
+	if models, ok := cfg.ModelEfforts[provider]; ok {
+		stored = models[model]
+	}
+	if len(levelArg) == 0 {
+		effective := llm.ModelEffortDefault
+		if strings.TrimSpace(stored) != "" {
+			parsed, err := llm.ParseModelEffort(stored)
+			if err != nil {
+				return fmt.Errorf("invalid saved model effort for %s / %s: %w", provider, model, err)
+			}
+			if parsed != "" {
+				effective = parsed
+			}
+		}
+		fmt.Printf("Model effort for %s / %s: %s\n", provider, model, effective)
+		return nil
+	}
+
+	level, err := llm.ParseModelEffort(levelArg[0])
+	if err != nil {
+		return err
+	}
+	if level != "" {
+		protocol := modelEffortProtocol(cfg, provider)
+		if err := llm.ValidateModelEffortForProtocol(protocol, level); err != nil {
+			return err
+		}
+	}
+	if level == "" {
+		if cfg.ModelEfforts != nil {
+			if models, ok := cfg.ModelEfforts[provider]; ok {
+				delete(models, model)
+				if len(models) == 0 {
+					delete(cfg.ModelEfforts, provider)
+				}
+			}
+		}
+		if err := saveConfig(configPath, cfg); err != nil {
+			return err
+		}
+		fmt.Printf("Cleared model effort for %s / %s; using the provider default.\n", provider, model)
+		return nil
+	}
+
+	if cfg.ModelEfforts == nil {
+		cfg.ModelEfforts = make(map[string]map[string]string)
+	}
+	if cfg.ModelEfforts[provider] == nil {
+		cfg.ModelEfforts[provider] = make(map[string]string)
+	}
+	cfg.ModelEfforts[provider][model] = level
+	if err := saveConfig(configPath, cfg); err != nil {
+		return err
+	}
+	fmt.Printf("Set model effort for %s / %s = %s\n", provider, model, level)
+	return nil
+}
+
+// validateModelEffortProvider accepts a built-in provider, a configured custom
+// provider, or a namespaced Pi provider.
+func validateModelEffortProvider(cfg *Config, provider string) error {
+	if provider == "" {
+		return fmt.Errorf("provider must not be empty")
+	}
+	if strings.TrimSpace(provider) != provider {
+		return fmt.Errorf("provider %q must not start or end with whitespace", provider)
+	}
+	if _, ok := llm.LookupProvider(provider); ok {
+		return nil
+	}
+	if _, ok := cfg.CustomProviders[provider]; ok {
+		return nil
+	}
+	if id, isPi, err := pibridge.ProviderID(provider); err != nil {
+		return err
+	} else if isPi && id != "" {
+		return nil
+	}
+	return fmt.Errorf("provider %q is not configured; use a built-in provider, a configured custom provider, or pi:<provider>", provider)
+}
+
+// validateModelEffortModel keeps Pi ids opaque: separators and case are part of
+// the id, and only emptiness, surrounding whitespace and control characters are
+// rejected.
+func validateModelEffortModel(model string) error {
+	if model == "" {
+		return fmt.Errorf("model must not be empty")
+	}
+	if strings.TrimSpace(model) != model {
+		return fmt.Errorf("model %q must not start or end with whitespace", model)
+	}
+	for _, r := range model {
+		if unicode.IsControl(r) {
+			return fmt.Errorf("model %q must not contain control characters", model)
+		}
+	}
+	return nil
+}
+
+// modelEffortProtocol reports the wire protocol that will carry the setting.
+// A custom entry wins over a preset with the same name, matching resolution.
+func modelEffortProtocol(cfg *Config, provider string) string {
+	if entry, ok := cfg.CustomProviders[provider]; ok {
+		return llm.NormalizeProtocol(entry.Protocol)
+	}
+	if preset, ok := llm.LookupProvider(provider); ok {
+		return preset.Protocol
+	}
+	return pibridge.Protocol
 }
 
 func runConfigUnset(key string) error {
@@ -357,16 +518,17 @@ type MCPServerConfig struct {
 
 // Config represents the user-level configuration file (~/.opencodereview/config.json).
 type Config struct {
-	Provider        string                     `json:"provider,omitempty"`
-	Model           string                     `json:"model,omitempty"`
-	MaxTokens       int                        `json:"max_tokens,omitempty"`
-	Effort          string                     `json:"effort,omitempty"`
-	Providers       map[string]ProviderEntry   `json:"providers,omitempty"`
-	CustomProviders map[string]ProviderEntry   `json:"custom_providers,omitempty"`
-	Llm             LlmConfig                  `json:"llm,omitempty"`
-	Language        string                     `json:"language,omitempty"`
-	Telemetry       *TelemetryConfig           `json:"telemetry,omitempty"`
-	MCPServers      map[string]MCPServerConfig `json:"mcp_servers,omitempty"`
+	Provider        string                       `json:"provider,omitempty"`
+	Model           string                       `json:"model,omitempty"`
+	MaxTokens       int                          `json:"max_tokens,omitempty"`
+	Effort          string                       `json:"effort,omitempty"`
+	ModelEfforts    map[string]map[string]string `json:"model_efforts,omitempty"`
+	Providers       map[string]ProviderEntry     `json:"providers,omitempty"`
+	CustomProviders map[string]ProviderEntry     `json:"custom_providers,omitempty"`
+	Llm             LlmConfig                    `json:"llm,omitempty"`
+	Language        string                       `json:"language,omitempty"`
+	Telemetry       *TelemetryConfig             `json:"telemetry,omitempty"`
+	MCPServers      map[string]MCPServerConfig   `json:"mcp_servers,omitempty"`
 
 	unknownJSONFields map[string]json.RawMessage
 }

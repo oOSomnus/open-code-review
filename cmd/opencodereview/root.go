@@ -38,17 +38,22 @@ configurable LLM service, and generates review comments.`,
 		}
 		return nil
 	},
-	RunE: func(cmd *cobra.Command, args []string) error {
+}
+
+func init() {
+	rootCmd.RunE = func(cmd *cobra.Command, args []string) error {
 		v, _ := cmd.Flags().GetBool("version")
 		if v {
 			printVersion()
 			return nil
 		}
+		// Bare `ocr` on a terminal opens the workbench; redirected streams and
+		// any explicit flag keep the original help behavior for scripts.
+		if len(args) == 0 && cmd.Flags().NFlag() == 0 && isInteractiveTerminal(cmd.InOrStdin(), cmd.OutOrStdout()) {
+			return runWorkbenchForCommand(cmd)
+		}
 		return cmd.Help()
-	},
-}
-
-func init() {
+	}
 	rootCmd.SetFlagErrorFunc(flagErrorWithSuggestion)
 	rootCmd.Flags().BoolP("version", "V", false, "version for ocr")
 	addColorFlags(rootCmd)

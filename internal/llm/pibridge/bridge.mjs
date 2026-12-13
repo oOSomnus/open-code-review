@@ -6,7 +6,7 @@
 // single JSON response to stdout. Nothing else may reach stdout: the Go caller
 // parses it as one document and treats any other output as a bridge failure.
 
-import { isContextOverflow } from "@earendil-works/pi-ai";
+import { getSupportedThinkingLevels, isContextOverflow } from "@earendil-works/pi-ai";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
 
 const PROTOCOL_VERSION = 1;
@@ -319,16 +319,51 @@ function listProviders(runtime) {
 		.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+function modelView(model) {
+	const thinkingLevels = getSupportedThinkingLevels(model);
+	const view = { id: model.id, name: model.name };
+	if (thinkingLevels.length > 0) view.thinkingLevels = thinkingLevels;
+	return view;
+}
+
+function sortedModels(runtime, providerId) {
+	return runtime
+		.getModels(providerId)
+		.map(modelView)
+		.sort((a, b) => a.id.localeCompare(b.id));
+}
+
 async function listModels(runtime, request) {
 	const providerId = requireString(request.provider, "a provider");
 	if (!runtime.getProvider(providerId)) {
 		fail("unknown_provider", "");
 	}
 	await refreshProvider(runtime, providerId, networkAllowed());
-	return runtime
-		.getModels(providerId)
-		.map((model) => ({ id: model.id, name: model.name }))
-		.sort((a, b) => a.id.localeCompare(b.id));
+	return sortedModels(runtime, providerId);
+}
+
+// listCatalog resolves every provider and its chat models with one refresh
+// call. Refresh errors are per provider and never hide the last known models:
+// a catalog is a hint, and a review still needs the model list to work offline.
+async function listCatalog(runtime) {
+	const providers = listProviders(runtime);
+	let refreshErrors;
+	if (providers.length > 0) {
+		try {
+			const result = await runtime.refresh({
+				providers: providers.map((provider) => provider.id),
+				allowNetwork: networkAllowed(),
+			});
+			if (result?.errors instanceof Map) refreshErrors = result.errors;
+		} catch {
+			// Keep the runtime's known models when the refresh itself fails.
+		}
+	}
+	return providers.map((provider) => {
+		const entry = { provider, models: sortedModels(runtime, provider.id) };
+		if (refreshErrors?.has(provider.id)) entry.refreshFailed = true;
+		return entry;
+	});
 }
 
 async function complete(runtime, request) {
@@ -372,6 +407,16 @@ async function complete(runtime, request) {
 			fail("invalid_request", "the selected tool choice is not supported");
 		}
 		options.toolChoice = request.toolChoice;
+	}
+	if (typeof request.reasoning === "string" && request.reasoning.length > 0) {
+		const supported = getSupportedThinkingLevels(model);
+		if (!supported.includes(request.reasoning)) {
+			fail(
+				"invalid_request",
+				`the model does not support reasoning level ${request.reasoning}; supported: ${supported.join(", ") || "none"}`,
+			);
+		}
+		options.reasoning = request.reasoning;
 	}
 
 	const message = await runtime.completeSimple(model, context, options);
@@ -435,6 +480,9 @@ async function main() {
 			break;
 		case "models":
 			response = { models: await listModels(runtime, request) };
+			break;
+		case "catalog":
+			response = { catalog: await listCatalog(runtime) };
 			break;
 		case "complete":
 			response = { completion: await complete(runtime, request) };

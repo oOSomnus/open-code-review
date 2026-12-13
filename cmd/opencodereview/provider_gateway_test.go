@@ -4,6 +4,8 @@
 package main
 
 import (
+	"context"
+	"io"
 	"path/filepath"
 	"testing"
 
@@ -60,7 +62,7 @@ func TestProviderGatewayKeySurvivesModelSelection(t *testing.T) {
 	}
 	oldTest := runLLMTestPath
 	t.Cleanup(func() { runLLMTestPath = oldTest })
-	runLLMTestPath = func(path string) error {
+	runLLMTestPath = func(_ context.Context, path string, _ llm.ResolveOptions, _ io.Writer) error {
 		_, err := llm.ResolveEndpointWithOptions(path, llm.ResolveOptions{Provider: "bedrock"})
 		return err
 	}
@@ -95,7 +97,7 @@ func TestProviderAmbientProtocolOverrideCanBeSaved(t *testing.T) {
 	}
 	previous := runLLMTestPath
 	t.Cleanup(func() { runLLMTestPath = previous })
-	runLLMTestPath = func(path string) error {
+	runLLMTestPath = func(_ context.Context, path string, _ llm.ResolveOptions, _ io.Writer) error {
 		ep, err := llm.ResolveEndpointWithOptions(path, llm.ResolveOptions{Provider: "anthropic"})
 		if err == nil && (!ep.AmbientAuth || ep.Token != "") {
 			t.Error("saved ambient protocol requires a token")

@@ -13,6 +13,40 @@ import (
 	"github.com/alibaba/open-code-review/internal/llm/pibridge"
 )
 
+func TestPiBuildRequestCarriesModelEffort(t *testing.T) {
+	client := newPiClient(ResolvedEndpoint{
+		Provider:    "pi:openai",
+		Protocol:    pibridge.Protocol,
+		Model:       "gpt-5.4",
+		ModelEffort: "high",
+	}).(*piClient)
+
+	request, err := client.buildRequest(context.Background(), ChatRequest{
+		Messages: []Message{{Role: "user", Content: "ping"}},
+	}, "gpt-5.4")
+	if err != nil {
+		t.Fatalf("buildRequest: %v", err)
+	}
+	if request.Reasoning != "high" {
+		t.Errorf("reasoning = %q, want high", request.Reasoning)
+	}
+
+	client = newPiClient(ResolvedEndpoint{
+		Provider: "pi:openai",
+		Protocol: pibridge.Protocol,
+		Model:    "gpt-5.4",
+	}).(*piClient)
+	request, err = client.buildRequest(context.Background(), ChatRequest{
+		Messages: []Message{{Role: "user", Content: "ping"}},
+	}, "gpt-5.4")
+	if err != nil {
+		t.Fatalf("buildRequest: %v", err)
+	}
+	if request.Reasoning != "" {
+		t.Errorf("reasoning = %q, want empty", request.Reasoning)
+	}
+}
+
 func TestPiRequestMessages(t *testing.T) {
 	native := json.RawMessage(`{"role":"assistant","content":[{"type":"thinking","thinking":"plan"}]}`)
 	messages, err := piRequestMessages([]Message{

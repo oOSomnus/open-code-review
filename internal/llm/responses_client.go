@@ -181,6 +181,11 @@ func (c *OpenAIResponsesClient) CompletionsWithCtx(ctx context.Context, req Chat
 		}
 		opts = append(opts, openaiopt.WithJSONSet(k, v))
 	}
+	// Nested so a reasoning.summary (or any other field) in extra_body survives
+	// while the model-level effort wins.
+	if c.cfg.ModelEffort != "" {
+		opts = append(opts, openaiopt.WithJSONSet("reasoning.effort", c.cfg.ModelEffort))
+	}
 
 	var sdkResp *responses.Response
 	if c.cfg.RequiresStreaming {

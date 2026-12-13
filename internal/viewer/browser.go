@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -163,6 +165,13 @@ func browserEnvArgv(entry, url string) []string {
 // when no application claims the scheme. Both would otherwise leave the user
 // with neither a browser nor a warning.
 func runBrowserCmd(cmd *exec.Cmd) error {
+	return runBrowserCmdWithWarning(cmd, true)
+}
+
+// runBrowserCmdWithWarning starts one opener. lateWarning controls the
+// background check after a still-running opener; callers that report their own
+// synchronous failures leave it off so nothing writes to the terminal later.
+func runBrowserCmdWithWarning(cmd *exec.Cmd, lateWarning bool) error {
 	// Without this the child's stderr goes to /dev/null and a failure reduces to
 	// "exit status 3", which says nothing about why. Only the branch below that
 	// waits for Wait() reads it back: at that point exec has finished copying, so
@@ -191,7 +200,7 @@ func runBrowserCmd(cmd *exec.Cmd) error {
 		// stderr, which the writer still owns.
 		name := cmd.Path
 		go func() {
-			if err := <-done; err != nil {
+			if err := <-done; err != nil && lateWarning {
 				browserWarnf("browser opener %s failed after being treated as successful: %v", name, err)
 			}
 		}()
@@ -199,9 +208,63 @@ func runBrowserCmd(cmd *exec.Cmd) error {
 	}
 }
 
+// OpenLocalReport opens an existing local HTML report in the user's browser.
+// It never starts the viewer server and never writes a delayed warning: the
+// caller shows the local path when the opener fails.
+func OpenLocalReport(path string) error {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return fmt.Errorf("resolve report path: %w", err)
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return fmt.Errorf("open report: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("open report: %s is not a regular file", abs)
+	}
+	f, err := os.Open(abs)
+	if err != nil {
+		return fmt.Errorf("open report: %w", err)
+	}
+	_ = f.Close()
+	url, err := localFileURL(abs)
+	if err != nil {
+		return err
+	}
+	return openBrowserQuiet(url)
+}
+
+// localFileURL builds an absolute file: URL from a local path. url.URL applies
+// the escaping the opener needs for spaces, '#' and '%'.
+func localFileURL(abs string) (string, error) {
+	slash := filepath.ToSlash(filepath.Clean(abs))
+	u := &url.URL{Scheme: "file"}
+	if runtime.GOOS == "windows" {
+		if strings.HasPrefix(slash, "//") {
+			host, rest, _ := strings.Cut(strings.TrimPrefix(slash, "//"), "/")
+			if host == "" {
+				return "", fmt.Errorf("invalid UNC path %q", abs)
+			}
+			u.Host = host
+			u.Path = "/" + rest
+			return u.String(), nil
+		}
+		if !strings.HasPrefix(slash, "/") {
+			slash = "/" + slash
+		}
+	}
+	u.Path = slash
+	return u.String(), nil
+}
+
 // openBrowser resolves the candidate list for this host and runs it.
 func openBrowser(url string) error {
 	return openBrowserCandidates(browserCandidates(runtime.GOOS, os.Getenv("BROWSER"), url))
+}
+
+func openBrowserQuiet(url string) error {
+	return openBrowserCandidatesQuiet(browserCandidates(runtime.GOOS, os.Getenv("BROWSER"), url))
 }
 
 // openBrowserCandidates tries each candidate in turn. Every failure is reported,
@@ -209,9 +272,17 @@ func openBrowser(url string) error {
 // opener present either, hearing only about $BROWSER would suggest fixing that
 // variable is enough.
 func openBrowserCandidates(candidates [][]string) error {
+	return openBrowserCandidatesWith(candidates, true)
+}
+
+func openBrowserCandidatesQuiet(candidates [][]string) error {
+	return openBrowserCandidatesWith(candidates, false)
+}
+
+func openBrowserCandidatesWith(candidates [][]string, lateWarning bool) error {
 	var errs []error
 	for _, argv := range candidates {
-		err := runBrowserCmd(exec.Command(argv[0], argv[1:]...))
+		err := runBrowserCmdWithWarning(exec.Command(argv[0], argv[1:]...), lateWarning)
 		if err == nil {
 			return nil
 		}

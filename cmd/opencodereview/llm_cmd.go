@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -34,9 +35,13 @@ var llmCmd = &cobra.Command{
 var llmTestCmd = &cobra.Command{
 	Use:   "test",
 	Short: "Send a test conversation to the configured LLM model",
-	Args:  cobra.NoArgs,
+	Long: `Send one synthetic conversation to a model and verify the connection.
+
+With no flags this tests the saved configuration. --provider, --model and
+--model-effort test another target for this run without changing the config.`,
+	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return runLLMTest()
+		return runLLMTest(cmd)
 	},
 }
 
@@ -51,29 +56,48 @@ var llmProvidersCmd = &cobra.Command{
 
 var llmProvidersJSON bool
 
+var (
+	llmTestProvider    string
+	llmTestModel       string
+	llmTestModelEffort string
+)
+
 func init() {
 	llmCmd.AddCommand(llmTestCmd)
 	llmCmd.AddCommand(llmProvidersCmd)
 	llmProvidersCmd.Flags().BoolVar(&llmProvidersJSON, "json", false, "Output provider data as JSON")
+	llmTestCmd.Flags().StringVar(&llmTestProvider, "provider", "", "Provider to test instead of the saved one")
+	llmTestCmd.Flags().StringVar(&llmTestModel, "model", "", "Model to test instead of the saved one")
+	addModelEffortFlag(llmTestCmd, &llmTestModelEffort)
 }
 
-var runLLMTestPath = runLLMTestWithConfigPath
+var runLLMTestPath = runLLMConnectionTest
 
-func runLLMTest() error {
+func runLLMTest(cmd *cobra.Command) error {
 	cfgPath, err := defaultConfigPath()
 	if err != nil {
 		return err
 	}
-	return runLLMTestPath(cfgPath)
+	parent := cmd.Context()
+	if parent == nil {
+		parent = context.Background()
+	}
+	ctx, stop := interruptContextWithForcedExit(parent)
+	defer stop()
+	return runLLMTestPath(ctx, cfgPath, llm.ResolveOptions{
+		Provider:    strings.TrimSpace(llmTestProvider),
+		Model:       strings.TrimSpace(llmTestModel),
+		ModelEffort: llmTestModelEffort,
+	}, cmd.OutOrStdout())
 }
 
-func runLLMTestWithConfigPath(configPath string) error {
+func runLLMConnectionTest(ctx context.Context, configPath string, opts llm.ResolveOptions, out io.Writer) error {
 	appCfg, err := LoadAppConfig(configPath)
 	if err != nil {
 		return fmt.Errorf("load config: %w", err)
 	}
 
-	ep, err := llm.ResolveEndpoint(configPath)
+	ep, err := llm.ResolveEndpointWithOptions(configPath, opts)
 	if err != nil {
 		return fmt.Errorf("resolve LLM endpoint: %w", err)
 	}
@@ -108,9 +132,9 @@ func runLLMTestWithConfigPath(configPath string) error {
 	// way a provider rejecting that turn does, which is the distinction the tool
 	// round trip exists to draw.
 	send := func(msgs []llm.Message) (*llm.ChatResponse, error) {
-		ctx, cancel := context.WithTimeout(context.Background(), timeout)
+		reqCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
-		return llmClient.CompletionsWithCtx(ctx, llm.ChatRequest{
+		return llmClient.CompletionsWithCtx(reqCtx, llm.ChatRequest{
 			Model:     ep.Model,
 			Messages:  msgs,
 			Tools:     tools,
@@ -143,32 +167,32 @@ func runLLMTestWithConfigPath(configPath string) error {
 	if resp.Model != "" {
 		model = resp.Model
 	}
-	fmt.Printf("Source: %s\n", ep.Source)
+	fmt.Fprintf(out, "Source: %s\n", ep.Source)
 	if region, profile, ok := bedrockContext(llmClient); ok {
 		// Bedrock has no configured URL — the region decides the host — so
 		// report what was resolved instead. A request that reached the wrong
 		// region otherwise fails in a way that looks like a bad model ID.
-		fmt.Printf("Region:  %s\n", region)
+		fmt.Fprintf(out, "Region:  %s\n", region)
 		if profile != "" {
-			fmt.Printf("Profile: %s\n", profile)
+			fmt.Fprintf(out, "Profile: %s\n", profile)
 		} else {
-			fmt.Printf("Profile: (from the ambient AWS chain)\n")
+			fmt.Fprintln(out, "Profile: (from the ambient AWS chain)")
 		}
 	} else if ep.Protocol == pibridge.Protocol {
-		fmt.Printf("Provider: %s\n", ep.Provider)
+		fmt.Fprintf(out, "Provider: %s\n", ep.Provider)
 	} else {
-		fmt.Printf("URL:    %s\n", ep.URL)
+		fmt.Fprintf(out, "URL:    %s\n", ep.URL)
 	}
-	fmt.Printf("Model:  %s\n", model)
+	fmt.Fprintf(out, "Model:  %s\n", model)
 
 	content := resp.Content()
 	if content == "" {
 		content = "(empty response)"
 	}
-	fmt.Printf("%s\n", content)
-	fmt.Println("✓ Connection test successful")
+	fmt.Fprintf(out, "%s\n", content)
+	fmt.Fprintln(out, "✓ Connection test successful")
 	if note := toolRoundTripNote(len(tools) > 0, toolCalled); note != "" {
-		fmt.Println(note)
+		fmt.Fprintln(out, note)
 	}
 	return nil
 }
