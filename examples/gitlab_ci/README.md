@@ -2,6 +2,8 @@
 
 This demo shows how to integrate OpenCodeReview into your GitLab CI/CD pipeline to automatically review Merge Requests and post review comments as inline discussions.
 
+> The install step below uses the upstream Alibaba release. To run this fork instead, build `dist/opencodereview` from a trusted checkout and expose it as `ocr`; the review command and output are unchanged.
+
 ## How It Works
 
 ```

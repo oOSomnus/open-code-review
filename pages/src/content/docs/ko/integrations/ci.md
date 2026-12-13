@@ -9,6 +9,8 @@ Pull Request나 Merge Request마다 OCR을 실행합니다. 업스트림 저장�
 GitLab CI용입니다. 둘 다 [CLI 레퍼런스](../cli-reference/#json)에서 설명하는 핵심
 명령을 감싸기만 한 얇은 래퍼입니다.
 
+> 원격 설치 명령과 배포물은 업스트림 Alibaba 프로젝트의 것입니다. 이 포크를 사용할 때는 소스에서 `ocr`를 빌드하고 `dist/opencodereview`를 `PATH`에 두세요. 이 저장소의 플러그인과 스킬 파일은 그대로 사용할 수 있습니다.
+
 ## CI/CD 연동은 어떻게 동작하나 {#how-ci-cd-integration-works}
 
 이 페이지의 모든 레시피는 같은 흐름을 따릅니다. 아래 GitHub Actions와 GitLab CI

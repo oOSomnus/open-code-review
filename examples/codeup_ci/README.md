@@ -4,6 +4,8 @@ Run `open-code-review` (`ocr`) automatically on every merge request in
 [Alibaba Cloud Yunxiao CodeUp](https://codeup.aliyun.com), posting results
 as a merge request comment via Flow.
 
+> The install step below uses the upstream Alibaba release. To run this fork instead, build `dist/opencodereview` from a trusted checkout and expose it as `ocr`; the review command and output are unchanged.
+
 ## How it works
 
 1. A Yunxiao Flow pipeline is triggered on merge request open/update.

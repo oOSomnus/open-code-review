@@ -11,6 +11,8 @@ All integrations require Git 2.41 or later. Install the `ocr` CLI first:
 npm install -g @alibaba-group/open-code-review
 ```
 
+> The npm command and the marketplace commands below install packages published by the upstream Alibaba project, and pair with the upstream CLI. For this fork, build `ocr` from a trusted checkout with `make build`, expose `dist/opencodereview` as `ocr` on the agent's `PATH`, and use the local-copy instructions where a section offers them. The fork publishes no marketplace package or npm release.
+
 Configure and test an OCR LLM before running a review, unless you plan to use
 [Delegation Mode](https://open-codereview.ai/docs/delegate):
 

@@ -1,4 +1,5 @@
-# Install the ocr (Open Code Review) CLI from GitHub releases on Windows.
+# Install the upstream Alibaba build of the ocr (Open Code Review) CLI from GitHub releases on Windows.
+# This is not the source installer for the oOSomnus/open-code-review fork.
 #   irm https://open-codereview.ai/install.ps1 | iex
 # Prefer to inspect first:
 #   irm https://open-codereview.ai/install.ps1 -OutFile install.ps1

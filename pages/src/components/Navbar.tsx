@@ -229,7 +229,7 @@ const Navbar: React.FC = () => {
             )}
           </div>
           <a
-            href="https://github.com/alibaba/open-code-review"
+            href="https://github.com/oOSomnus/open-code-review"
             target="_blank"
             rel="noopener noreferrer"
             style={{ display: 'flex', alignItems: 'center', opacity: 0.6 }}

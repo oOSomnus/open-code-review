@@ -6,6 +6,8 @@ sidebar:
 
 Open Code Review(OCR)는 플랫폼별 플러그인과 공용 Agent Skills를 통해 코딩 에이전트 연동을 지원합니다.
 
+> 원격 설치 명령과 배포물은 업스트림 Alibaba 프로젝트의 것입니다. 이 포크를 사용할 때는 소스에서 `ocr`를 빌드하고 `dist/opencodereview`를 `PATH`에 두세요. 이 저장소의 플러그인과 스킬 파일은 그대로 사용할 수 있습니다.
+
 ## 에이전트 선택 {#choose-your-agent}
 
 | 코딩 에이전트 | 연동 방식 | 설치 안내 |

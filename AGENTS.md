@@ -1,6 +1,6 @@
 # Agent Guidelines for open-code-review
 
-This file provides instructions for AI coding assistants working on this project.
+This file provides instructions for AI coding assistants working on this project. It is a personal fork of `alibaba/open-code-review`; the fork owner reviews and merges changes. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow and the documentation update table.
 
 ## Development Assistance
 
@@ -31,6 +31,8 @@ open-code-review (`ocr`) is an AI-powered code review CLI tool written in Go (mo
 ## Pull Requests
 
 - Open pull requests against this fork only (`oOSomnus/open-code-review`). Never open one on the upstream repository (`alibaba/open-code-review`), even when the branch would also apply there. Upstream is a source for syncing, not a contribution target.
+- Base work on `origin/main`. Sync pull requests record the upstream commit and preserve upstream ancestry; single-feature ports use `git cherry-pick -x` and keep the source SHA.
+- Never push to upstream or its tags, and never rewrite the fork's published `main`.
 
 ## License Headers
 
@@ -56,15 +58,25 @@ do not edit them by hand:
 - `extensions/frontend/src/shared/providers.generated.ts`
 - `extensions/idea/src/main/kotlin/com/alibaba/opencodereview/idea/services/ProviderNames.generated.kt`
 
+## Documentation
+
+- Read the update table in [CONTRIBUTING.md](CONTRIBUTING.md). At minimum: fork workflow changes touch this file, `CONTRIBUTING.md`, its translations, and the site's `contributing` page; install or first-run changes touch `README.md`, its nine translations, and the affected site pages; CLI or configuration changes touch the matching site topics and examples.
+- Root README translations live in `docs/i18n/README.*.md` and must keep the same heading structure as `README.md`; the `readmes` check compares the outline. Keep commands, paths, code blocks, and link targets identical across languages.
+- Site docs live under `pages/src/content/docs/<locale>/`. Preserve English anchor IDs with `{#id}` when translating a heading, and do not add slugs or routes that `pages/src/content/docs/index.ts` does not serve.
+- npm, Homebrew, `install.sh`, `install.ps1`, `action.yml`, and published editor extensions install the Alibaba upstream build. Describe them as upstream options, never as this fork's install channel.
+- Never claim a check passed unless it ran in this session. Some GitHub workflows require self-hosted runners; provide the equivalent local command instead of asserting CI status.
+
 ## Testing
 
 - Run unit tests with `make test`, not `go test` directly.
 - `make test` sets `LC_ALL=C` to ensure git outputs English messages.
 - When writing or modifying code, add necessary unit tests to maintain coverage. The project enforces a 90% coverage threshold via `make coverage`.
+- Documentation-only Markdown changes do not run `.github/workflows/ci.yml`, which ignores Markdown paths. Other workflows still run when their trigger paths match, including `translation-sync.yml`, `plugin-contract.yml`, and `action-contract.yml`.
+- Never add a workflow trigger or dry-run a real publish to verify documentation.
 
 ## README
 
-- When modifying README.md, always sync the changes to all localized versions:
+- When modifying README.md, always sync the changes to all localized versions. They must share the English heading outline; link targets and commands stay identical:
   - docs/i18n/README.zh-CN.md
   - docs/i18n/README.ja-JP.md
   - docs/i18n/README.ko-KR.md

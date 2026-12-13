@@ -9,6 +9,8 @@ ships two ready-made pipelines you copy and configure — one for
 GitHub Actions, one for GitLab CI. Both are thin wrappers around the
 core command documented in the [CLI Reference](../cli-reference/#json).
 
+> The published npm package, reusable Action, and install scripts belong to the upstream Alibaba project and run the upstream CLI. For this fork, build `dist/opencodereview` from a trusted checkout, expose it as `ocr`, and keep the review command. Posting results back to a pull request is done by your workflow, not by the fork binary alone.
+
 ## How CI/CD integration works
 
 Every recipe on this page follows the same pattern — the GitHub
@@ -57,7 +59,7 @@ a dedicated token is recommended for reliability.
 ## GitHub Actions
 
 The upstream workflow lives at
-[`examples/github_actions/ocr-review.yml`](https://github.com/alibaba/open-code-review/blob/main/examples/github_actions/ocr-review.yml).
+[`examples/github_actions/ocr-review.yml`](https://github.com/oOSomnus/open-code-review/blob/main/examples/github_actions/ocr-review.yml).
 
 ### What it does
 
@@ -116,7 +118,7 @@ Set under **Settings → Secrets and variables → Actions**:
 ### Action inputs
 
 The upstream workflow delegates the review to the reusable composite action
-([`action.yml`](https://github.com/alibaba/open-code-review/blob/main/action.yml))
+([`action.yml`](https://github.com/oOSomnus/open-code-review/blob/main/action.yml))
 via `uses: alibaba/open-code-review@main`. Beyond the credentials above,
 these inputs tune the review itself — pass them under `with:` on the action
 step:
@@ -141,7 +143,7 @@ step:
     stream_progress: 'true'
 ```
 
-See [`action.yml`](https://github.com/alibaba/open-code-review/blob/main/action.yml)
+See [`action.yml`](https://github.com/oOSomnus/open-code-review/blob/main/action.yml)
 for the full input list — posting modes (`sticky_summary`, `incremental`),
 severity/category routing, and cross-push checkpoints included.
 
@@ -341,7 +343,7 @@ produce a report.
 ## GitLab CI
 
 The upstream pipeline lives at
-[`examples/gitlab_ci/.gitlab-ci.yml`](https://github.com/alibaba/open-code-review/blob/main/examples/gitlab_ci/.gitlab-ci.yml).
+[`examples/gitlab_ci/.gitlab-ci.yml`](https://github.com/oOSomnus/open-code-review/blob/main/examples/gitlab_ci/.gitlab-ci.yml).
 
 ### What it does
 

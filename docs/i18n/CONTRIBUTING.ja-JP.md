@@ -1,80 +1,77 @@
-# OpenCodeReviewへのコントリビューション
+# Open Code Review へのコントリビューション
 
-OpenCodeReviewへのコントリビューションに興味を持っていただきありがとうございます！タイポの修正、バグ報告、新機能の実装など、あらゆる貢献が重要です。
+このリポジトリは [alibaba/open-code-review](https://github.com/alibaba/open-code-review) の個人フォークです。開発、issue、pull request はすべてここ `oOSomnus/open-code-review` で行われます。Alibaba のリポジトリはこのフォークが同期する上流のソースであり、コントリビューションの対象ではありません。
 
-[English Version](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+[English Version](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語](CONTRIBUTING.ja-JP.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
+## はじめる前に
+
+このフォークは、メンテナーチームを擁する開かれたコントリビューションの場ではありません。書き込み権限はオーナーが付与した人に限られ、変更のレビューとマージはオーナーが行います。権限はないものの問題を報告したい、または変更を提案したい場合は、このリポジトリで issue が有効になっていれば issue を利用するか、すでに共有しているチャネルでオーナーに連絡してください。報告を上流に送らないでください。Alibaba のメンテナーはこのフォークの問題を追跡していません。
+
+上流リポジトリの閲覧、クローン、ダウンロードは問題ありません。上流へのブランチ、issue、pull request のプッシュはこのワークフローの一部ではありません。
 
 ## 行動規範
 
-このプロジェクトに参加することで、敬意と包摂性のある環境を維持することに同意したことになります。すべてのやり取りにおいて、親切かつ建設的であるよう心がけてください。
+参加には、敬意を払い、ハラスメントのない環境が必要です。人ではなくコードを批評してください。詳しくは [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) を参照してください。
 
-## コントリビューションの方法
-
-コードを書く以外にも、さまざまな貢献の方法があります：
-
-- **バグ報告** — 何か壊れているものを見つけましたか？再現手順を添えてissueを開いてください。
-- **機能提案** — 改善のアイデアがありますか？[GitHub Discussions](https://github.com/alibaba/open-code-review/discussions/categories/ideas)で会話を始めるか、[Feature Request](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml) issueを開くことができます。
-- **ドキュメントの改善** — タイポの修正、説明の明確化、例の追加など。問題の報告には[Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml)を開くこともできます。
-- **プルリクエストのレビュー** — 他のコントリビューターのコードレビューを手伝ってください。
-- **コードを書く** — バグ修正、機能追加、パフォーマンス改善など。
-
-## はじめに
+## 開発環境のセットアップ
 
 ### 前提条件
 
 - [Go 1.26.10+](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
+- [Git 2.41+](https://git-scm.com/)
+- Unix では [Make](https://www.gnu.org/software/make/)。Windows で Make を利用できない場合は `go` コマンドを直接使用してください。
 
-### セットアップ
+`pages/` 配下のウェブサイトには追加で Node.js 24 LTS と npm が必要です。CLI 自体は、任意の Pi モデルバックエンドを使用しない限り Node.js を必要としません。
+
+### ソースの取得
 
 ```bash
-# 1. GitHubでリポジトリをフォーク
-
-# 2. フォークをクローン
-git clone https://github.com/<your-username>/open-code-review.git
+git clone https://github.com/oOSomnus/open-code-review.git
 cd open-code-review
-
-# 3. upstreamリモートを追加（メインリポジトリから更新を同期するため）
-git remote add upstream https://github.com/alibaba/open-code-review.git
-
-# 4. プロジェクトをビルド
 make build
-
-# 5. テストを実行
 make test
 ```
 
-すべてパスすれば、コントリビューションの準備完了です。
+`make build` は `dist/opencodereview`（Windows では `dist/opencodereview.exe`）を出力します。このフォークは npm パッケージを公開していないため、チェックアウトをテストするときは上流の npm パッケージをインストールしないでください。
 
-> **注意:** `upstream`リモートはコントリビューターにとって読み取り専用です — メインリポジトリから最新の変更を取得するために使います。upstreamに直接プッシュすることはできません。すべてのコントリビューションは自分のフォーク（`origin`）にプッシュし、Pull Request経由で提出する必要があります。
+### 改行コード
 
-## 開発ワークフロー
-
-### ブランチ運用
-
-`main`からフィーチャーブランチを作成します：
+リポジトリは LF 改行を強制します。コミット時に正規化するよう Git を設定してください:
 
 ```bash
-git checkout main
-git pull upstream main
-git checkout -b feat/your-feature-name
+git config core.autocrlf input
 ```
 
-変更の種類を示すプレフィックスを使用してください：
+変更で CRLF が混入した場合は、`git add --renormalize .` を実行して結果をコミットしてください。
 
-| プレフィックス | 用途                                  |
-| ----------- | ------------------------------------- |
-| `feat/`     | 新機能                                |
-| `fix/`      | バグ修正                              |
-| `docs/`     | ドキュメントのみ                      |
+## 日常の開発
+
+### ブランチ作成
+
+すべての変更は上流ではなく、このフォークの `main` から開始します:
+
+```bash
+git fetch origin
+git switch -c feat/your-feature-name origin/main
+```
+
+作業ブランチは `origin` にプッシュし、ベースが `oOSomnus/open-code-review:main` の pull request を作成します。
+
+接頭辞は変更の種類を表す慣例であり、CI のゲートではありません:
+
+| 接頭辞 | 目的 |
+| --- | --- |
+| `feat/` | 新機能 |
+| `fix/` | バグ修正 |
+| `docs/` | ドキュメントのみ |
 | `refactor/` | コードのリファクタリング（動作変更なし） |
-| `test/`     | テストの追加・更新                    |
-| `chore/`    | ビルド、CI、ツーリングの変更          |
+| `test/` | テストの追加・更新 |
+| `chore/` | ビルド、CI、ツールの変更 |
 
 ### コミットメッセージ
 
-[Conventional Commits](https://www.conventionalcommits.org/)形式に従ってください：
+コミットメッセージは英語で書きます。[Conventional Commits](https://www.conventionalcommits.org/) の形式を推奨します:
 
 ```
 <type>(<scope>): <short summary>
@@ -82,7 +79,7 @@ git checkout -b feat/your-feature-name
 [optional body]
 ```
 
-例：
+例:
 
 ```
 feat(viewer): add session search
@@ -90,203 +87,153 @@ fix(llm): handle timeout errors in Anthropic API calls
 docs(README): update configuration examples
 ```
 
-`PR Commit Policy` は、PR タイトルと本文を含むすべてのコミットメッセージを、
-大文字・小文字を区別せずに検査します。`[skip ci]`、`[ci skip]`、`[no ci]`、
-`[skip actions]`、`[actions skip]`、または `skip-checks: true` / `skip-checks:true`
-だけの行を含めないでください。
+`PR Commit Policy` は pull request のタイトルと、本文を含むすべてのコミットメッセージをチェックします。`[skip ci]`、`[ci skip]`、`[no ci]`、`[skip actions]`、`[actions skip]`、または `skip-checks: true` 行を含めないでください。失敗した場合はタイトルを編集するか、該当するコミットを書き換えて修正してください。後からきれいなコミットを追加しても、以前の違反は解消されません。pull request の説明はチェックされません。
 
-検査に失敗した場合は、PR タイトルを編集するか、自分の作業ブランチで該当するコミットメッセージを書き換えてください。
-これらの指示を含まないコミットを追加しても、過去のコミットの違反は解消されません。
-PR の説明ではこれらの指示について議論でき、検査の対象にはなりません。
+### 検証
+
+変更内容に合ったチェックを実行します。Go コードの場合:
+
+```bash
+make check   # license headers, English-only sources, go mod tidy, gofmt, go vet
+make test    # unit tests with the race detector
+make build
+```
+
+`make coverage` は CI が使用する合計カバレッジ 90% のしきい値を強制します。ウェブサイトの場合は `pages/` から:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+ドキュメントのみの変更では Go の CI ジョブは実行されません。`ci.yml` が Markdown のパスを無視するためです。翻訳やリンクのチェックなど、トリガーパスが一致する他のワークフローは GitHub で引き続き実行されます。レビューを依頼する前に、以下に挙げる関連するローカルチェックを実行してください。
 
 ### ライセンスヘッダー
 
-すべてのソースファイル（`.go`、`.js`、`.mjs`、`.ts`、`.tsx`、`.kt`、`.kts`、`.sh`、`.py`、`.css`）にはSPDXライセンスヘッダーが必要です。新しいファイルを作成した後、以下を実行してください：
+すべてのソースファイル（`.go`、`.js`、`.mjs`、`.ts`、`.tsx`、`.kt`、`.kts`、`.sh`、`.py`、`.css`）には SPDX ヘッダーが必要です。ファイルを作成したら次を実行します:
 
 ```bash
 make license-add
 ```
 
-このコマンドは必要なヘッダーを自動的に追加します。CIはヘッダーが不足しているPRを拒否します。
+### コードスタイル
 
-### コード品質
+- `make check` はその場でフォーマットと整理を行います。事前に別のフォーマットツールを実行しないでください。
+- ソースファイルは英語で記述します。`make english-check` は、文書化された除外マーカー以外の非 ASCII 文字を拒否します。
+- `internal/llm/providers.go` のプロバイダープリセットを変更した後は `go generate ./internal/llm` を実行し、生成された両方のファイルをコミットしてください。
+- コメントはコードで表現できない制約についてのみ書きます。変更内容の説明、上流の issue 番号の引用、プレースホルダーの放置はしないでください。
 
-変更を提出する前に、すべてのチェックをパスすることを確認してください：
+### テスト
+
+動作変更にはテストを追加します。バグ修正には、修正前は失敗し修正後は成功するテストが必要です。`LC_ALL=C` を設定するため、`go test` を直接実行せず `make test` を実行してください。
+
+## フォークと上流の同期
+
+これらの手順はメンテナー向けの操作です。上流から読み取り、書き込みはこのフォークにのみ行います。
+
+### 完全同期
 
 ```bash
-# フォーマット、リント、ライセンスヘッダーの検証
-make check
-
-# レース検出付きでテストを実行
-make test
-
-# ビルドが成功すること
-make build
+git status                     # start from a clean work tree
+git remote -v                  # origin must be oOSomnus/open-code-review
+git remote add upstream https://github.com/alibaba/open-code-review.git
 ```
 
-### プロジェクト構成
+`upstream` リモートが存在しない場合にのみ `git remote add` の行を実行してください。`upstream` リモートが存在するものの Alibaba のリポジトリ以外を指している場合は、いったん停止して意図的に修正してください。リモートを無闇に上書きしないでください。
 
-```
-├── acp/                  # CLI 向け ACP アダプター
-├── bin/                  # NPMラッパー
-├── cmd/opencodereview/   # CLIエントリーポイント
-├── docs/                 # ローカライズ版 README と CONTRIBUTING
-├── examples/             # CI/CD 連携のサンプル
-├── extensions/           # エディタ拡張（VS Code と IDEA）
-├── imgs/                 # ロゴ、ベンチマーク、ハイライト画像
-├── internal/
-│   ├── agent/            # レビューエージェントのロジック
-│   ├── chatgptauth/      # ChatGPT の OAuth と認証情報管理
-│   ├── config/           # 設定管理
-│   ├── delegate/         # 委任モードのレビュー仕様（LLM なし）
-│   ├── diff/             # Git diffのパース
-│   ├── gitcmd/           # 同時実行数を制限する git サブプロセスランナー
-│   ├── llm/              # LLM APIクライアント（Anthropic、Bedrock、OpenAI）
-│   ├── llmloop/          # サブタスク共有のツール使用ループ
-│   ├── mcp/              # MCP サーバークライアントとツールアダプター
-│   ├── model/            # データモデル
-│   ├── pathutil/         # 正規化パスと包含チェック
-│   ├── release/          # リリース資産 URL の命名チェック
-│   ├── scan/             # ファイル全体のコードレビュー（ocr scan）
-│   ├── session/          # レビューセッション管理
-│   ├── stdout/           # 切り替え可能な stdout ライター
-│   ├── suggestdiff/      # 提案表示用の行単位 diff
-│   ├── telemetry/        # OpenTelemetry統合
-│   ├── tool/             # 組み込みツール（file_read、code_searchなど）
-│   └── viewer/           # WebUIセッションビューアー
-├── npm/                  # プラットフォーム別の optional バイナリパッケージ
-├── pages/                # ランディングページ
-├── plugins/              # コーディングエージェント向けプラグイン
-├── scripts/              # インストール、公開、チェック用スクリプト
-└── skills/               # エージェントスキルのマニフェスト
+```bash
+git fetch origin
+git fetch --no-tags upstream
+git switch -c chore/sync-upstream-YYYY-MM-DD origin/main
+git rev-parse upstream/main
+git log --oneline origin/main..upstream/main
 ```
 
-## AI支援開発
+`git merge-base --is-ancestor upstream/main HEAD` が成功した場合、フォークにはすでに上流の `main` が含まれています。空の pull request は作成しないでください。そうでない場合はマージし、手作業で競合を解決します:
 
-開発を AI に手伝ってもらうこと自体はまったく問題なく、それで貢献が楽になるならむしろ歓迎します。受け入れられないのは、モデルが生成したコードを読まないまま提出し、その冗長さや誤りを一切直さないことです。そうした提出はレビューのやり取りを滞らせ、プルリクエストを前に進めにくくします。
+```bash
+git merge --no-ff upstream/main
+```
 
-AI を開発に使った場合は、下記のルールに従ってください。
+フォーク固有の動作とエントリーポイントを維持し、まだ適用できる上流の修正を取り込んでください。マージを安全に解決できない場合は、部分的な結果をプッシュするのではなく `git merge --abort` を実行してください。上流のコミット、競合の判断、検証内容を pull request に記録します。
 
-### ルール:
+上流のマージコミットを含む pull request は、その祖先関係を保ったままマージする必要があります。squash や rebase を行うと、次回の同期で同じ上流コミットが再び現れます。リポジトリが squash または rebase マージしか許可していない場合は、祖先関係を保つ方法でマージできるよう、同期の pull request をオーナーに委ねてください。`main` に直接プッシュしないでください。
 
-1. **初期のIssueまたはPull Requestで、AI/LLMを使用したこと、および使用したツール/モデルなどを開示しなければなりません。**
-2. AIが書いたすべてのコードを理解し、AIが何をしたのか把握する必要があります。
-3. レビュアーが変更の理由を尋ねた場合は、自分が書いたものであれAIが書いたものであれ、自分で説明できなければなりません。メンテナーからの質問やレビューコメントへの回答の内容は、あなた自身の理解に基づくものでなければなりません。AI/LLMは翻訳や文章の推敲にのみ使用でき、回答そのものを生成させてはいけません。
-4. PR内に `AI生成 -> 修正 -> 修正 -> 修正` のような繰り返しのサイクルが現れてはなりません。これは、AIが生成したコードをレビューせず、問題が発生するたびにAIに修正させて繰り返している可能性を示しています。
-5. メンバーにレビューを依頼する前に、AI/LLMが生成したコード、テキストなどのすべての内容を必ず自分でレビューする必要があります。
-6. 「Assisted-by」「Co-developed-by」または類似のトレーラーを使ってコミットをAI/LLMに帰属させてはなりません。
-7. 冗長なコミットメッセージを書かないでください。重要な情報は、折りたたまれたコミットメッセージではなく、PRの説明に記載してください。
-8. 上記のすべてを行うことを望まない場合、または行うことができない場合は、IssueまたはPull Requestをクローズしてください。
+### 単一機能の移植
 
-ありがとうございます！
+別のトピックブランチを使い、機能を実装するコミットをチェリーピックします:
 
-## ドキュメントへのコントリビューション
+```bash
+git switch -c feat/upstream-port origin/main
+git cherry-pick -x <upstream-commit>
+```
 
-ドキュメントはOpenCodeReviewの重要な一部です。READMEファイル、インラインコードコメント、設定例、その他ユーザー向けテキストの改善を歓迎します。
+依存関係の順にコミットを選び、マージコミットの主たる親を推測しないでください。依存関係や変更がすでに含まれているかどうかを特定できない場合は、いったん停止し、`git log` と上流の差分で先に追跡してください。ソースコミットが記録されるよう `-x` 行を残します。競合は上記と同様に解決し、安全に解決できない場合は `git cherry-pick --abort` を使用してください。
 
-### ドキュメントコントリビューションに該当するもの
+プッシュするのはトピックブランチのみで、上流やそのタグには決してプッシュしません:
 
-- タイポ、文法エラー、リンク切れの修正
-- 分かりにくい説明の明確化や不足しているコンテキストの追加
-- コマンドや設定オプションの使用例の追加
-- 古くなった内容の更新（機能変更後など）
-- `docs/i18n/` にある README やコントリビューションガイドの翻訳・改善
+```bash
+git push --no-follow-tags -u origin HEAD
+```
 
-### ドキュメントのワークフロー
+フォークの公開済み `main` を書き換えないでください。
 
-1. 問題を見つけたが自分で修正する予定がない場合は、[Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml)を開いてください。
-2. 自分で修正したい場合は、リポジトリをフォークし、変更を加え、`docs/`ブランチプレフィックス（例：`docs/fix-config-example`）でPRを提出してください。
-3. ドキュメントのみのPRにテストの変更は不要ですが、含めるコマンドやコードスニペットが正確であることを確認してください。
+## ドキュメント
 
-### ドキュメントファイル
+### ファイルと翻訳
 
-| ファイル                          | 用途                                     |
-| --------------------------------- | ---------------------------------------- |
-| `README.md`                       | メインのプロジェクトドキュメント（英語） |
-| `docs/i18n/README.zh-CN.md`       | 中国語訳                                 |
-| `docs/i18n/README.tr-TR.md`       | トルコ語訳                               |
-| `docs/i18n/README.fr-FR.md`       | フランス語訳                             |
-| `docs/i18n/README.id-ID.md`       | インドネシア語訳    |
-| `docs/i18n/README.pt-BR.md`       | ブラジルポルトガル語訳 |
-| `CONTRIBUTING.md`                 | コントリビューションガイド（英語）       |
-| `docs/i18n/CONTRIBUTING.zh-CN.md` | コントリビューションガイド（中国語）     |
-| `docs/i18n/CONTRIBUTING.tr-TR.md` | コントリビューションガイド（トルコ語）   |
-| `docs/i18n/CONTRIBUTING.id-ID.md` | コントリビューションガイド（インドネシア語）    |
-| `docs/i18n/CONTRIBUTING.pt-BR.md` | コントリビューションガイド（ブラジルポルトガル語） |
+| ファイルグループ | 目的 |
+| --- | --- |
+| `README.md` と `docs/i18n/README.*.md` | 短いエントリーポイントとその 9 つの翻訳 |
+| `CONTRIBUTING.md` と `docs/i18n/CONTRIBUTING.*.md` | このガイドとその 8 つの翻訳 |
+| `pages/src/content/docs/<locale>/` | ドキュメントサイト: 英語と `zh`、`ja`、`ko`、`ru`、`tr`、`pt`。`vi` と `id` は英語にフォールバック |
+| `pages/src/i18n/<locale>.ts` | 翻訳されたラベルを含むサイトのインターフェース文字列 |
+| `examples/`、`extensions/`、`plugins/`、`skills/`、`acp/` | 提供される動作を説明する統合ガイド |
 
-## 変更の提出
+すべての README 翻訳は `README.md` と同じ見出し構造を維持する必要があります。ブロックする `readmes` チェックが見出しのアウトラインを比較します。コードブロック、コマンド、パス、リンク先は言語間で同一に保ち、翻訳するのは文章のみにしてください。サイトのドキュメントページでは、見出しテキストを翻訳する場合も `{#id}` 構文で英語のアンカー ID を維持してください。
 
-### Issueを開く
+### ドキュメントを更新するとき
 
-大きな変更に取り組む前に、まずissueを開いてアプローチについて議論してください。これにより、作業の重複を防ぎ、コントリビューションがプロジェクトの方向性と一致することを確認できます。
+| 変更 | 更新対象 |
+| --- | --- |
+| フォークのワークフロー、コントリビューション方針、リポジトリ設定 | このガイド、その 8 つの翻訳、サイトの `contributing` ページ |
+| インストール、初回実行の流れ、ルート README | `README.md`、その 9 つの翻訳、`pages/src/content/docs/` 配下の該当サイトページ |
+| CLI コマンド、フラグ、設定キー、出力 | それを説明するサイトのトピック（`cli-reference`、`configuration`、`quickstart`、`faq`、統合ページ）と、それを使用するすべての例 |
+| 配布やサポートのリンクに触れる上流同期 | 各 URL を再確認する: Alibaba のリンクは上流のソース、上流のリリース、上流の履歴を意味する場合にのみ残し、このフォークのインストールやサポートの窓口として使わない |
 
-バグを報告する際は、以下を含めてください：
+上流の配布チャネルは引き続き利用できます。npm、Homebrew、上流のインストールスクリプト、上流の再利用可能な Action、公開されているエディター拡張は、このフォークではなく Alibaba のビルドをインストールします。これらは上流の選択肢として説明し、フォークのバイナリを入手する方法として提示しないでください。
 
-1. OpenCodeReviewのバージョン（`ocr version`）
-2. OSとアーキテクチャ
-3. 再現手順
-4. 期待される動作と実際の動作
-5. 関連するログやエラーメッセージ
+## Pull Request の提出
 
-### Pull Requestのプロセス
+1. pull request ごとに 1 つの論理的な変更に保つ。
+2. 何を、なぜ変更したかを説明し、範囲が変わったら説明を更新する。
+3. 変更をカバーするチェックを実行する。
+4. 関連する issue があればリンクする。
+5. AI が作業を支援した場合は AI の開示を含め、pull request テンプレートを記入する。
 
-1. **PRはフォーカスを絞る** — 1つのPRには1つの論理的な変更のみ。複数の独立した変更がある場合は、別々のPRとして提出してください。
-2. **テストを書く** — 動作の変更にはテストを追加・更新してください。
-3. **ドキュメントを更新する** — 変更がユーザー向けの動作に影響する場合は、関連ドキュメントを更新してください。
-4. **CLAに署名する** — すべてのコントリビューターは、PRがマージされる前にContributor License Agreementに署名する必要があります（下記参照）。
-5. **PRテンプレートに記入する** — 変更の内容と理由を記述してください。
-
-### PRタイトルの形式
-
-コミットメッセージと同じConventional Commits形式を使用してください：
+コミットメッセージと同じ Conventional Commits 形式のタイトルを使用します:
 
 ```
 feat(viewer): add session search
 ```
 
-### レビュープロセス
+このリポジトリではオーナーが pull request をレビューします。レビューの期限は保証されておらず、エスカレーション先の別のメンテナーチームもありません。
 
-- メンテナーがPRをレビューします。通常は数営業日以内です。
-- 変更をお願いすることがあります — これは通常の協力的なプロセスであり、敵対的なものではありません。
-- 承認されると、メンテナーがPRをマージします。
+## AI 支援による開発
 
-## PR を早くレビューしてもらうためのヒント
+AI や LLM ツールの使用は許可されています。ただし、レビューされていないモデルの出力は認められません。AI が関与した場合は、次のルールに従ってください:
 
-PR を素早くレビュー・マージしてもらいたいですか？以下のプラクティスが役立ちます：
-
-- **CLA に早めに署名する** — 多くの初回コントリビューターが CLA ボットのコメントを見落として手続きが止まっています。ボットが表示されたらすぐに Contributor License Agreement に署名してください——CLA 未署名の PR はマージできません。
-- **すべての CI チェックをパスさせる** — CI が失敗している PR はレビューされません。プッシュ前にローカルで `make test` と `make build` を実行して、問題を早期に発見してください。
-- **変更を焦点を絞って小さく保つ** — 一つのことだけを行う PR は、無関係な変更が混在する PR よりもはるかにレビューしやすいです。小さい PR はレビューが早く、修正の往復も少なくなります。
-- **明確で正確な説明を書く** — *何を*変更し、*なぜ*変更したかを説明してください。説明は実際の diff と一致している必要があります——両者が一致しないとレビュアーの信頼を失います。開発中にスコープが変わった場合は、レビュー依頼前に説明を更新してください。
-- **動作変更にはテストを含める** — テストのない新機能やバグ修正は疑問を生じさせます。テストは正確性を示し、レビュアーが意図された動作を理解する助けになります。
-- **既存のコードパターンに従う** — 周囲のコードのスタイル、命名規則、アーキテクチャに合わせてください。一貫性はレビュアーの認知負荷を減らし、スタイルのみのレビューコメントを避けられます。
-- **フィードバックに迅速に対応する** — レビュアーが変更を求めた場合、素早く対応してレビューサイクルを短く保ちましょう。意見が異なる場合は、コメントを無視するのではなく、理由を説明してください。
-
-## Contributor License Agreement（CLA）
-
-コントリビューションをマージする前に、すべてのコントリビューターにAlibaba Open Source Contributor License Agreementへの署名をお願いしています。これにより、プロジェクトがライセンス条項の下で配布できることが保証されます。
-
-最初のPRを開くと、CLAボットが手順を記載したコメントを投稿します。リンクをたどって電子署名するだけです — 1分もかかりません。
-
-## 初めてのコントリビューター
-
-プロジェクトは初めてですか？以下のラベルが付いたissueを探してみてください：
-
-- [`good first issue`](https://github.com/alibaba/open-code-review/labels/good%20first%20issue) — 始めるのに最適な、小さくスコープが明確なタスク。
-- [`help wanted`](https://github.com/alibaba/open-code-review/labels/help%20wanted) — コミュニティの協力を歓迎するissue。
-
-始めるのに適した領域：
-
-- エラーメッセージやCLI出力の改善
-- テストされていないコードパスへのテストの作成
-- ドキュメントの改善
-
-## コミュニティ
-
-- **バグ報告** — [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-- **機能提案** — [GitHub Discussions (Ideas)](https://github.com/alibaba/open-code-review/discussions/categories/ideas)または[Feature Request Issue](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml)
-- **質問 & ヘルプ** — OpenCodeReviewの使い方について質問があれば、お気軽に[GitHub Discussions](https://github.com/alibaba/open-code-review/discussions)で質問してください
+1. 初回の issue または pull request で、AI/LLM を使用したことと、使用したツールやモデル名を開示する。
+2. モデルが書いたすべての行と、それが変更した内容を理解する。
+3. レビューを依頼する前に、AI が生成したコード、テキスト、その他のコンテンツをすべてレビューする。
+4. `AI generated -> fixed -> fixed -> fixed` のような繰り返しを提出しない。まず結果を整理する。
+5. レビュアーの質問には自分で答える。AI は文言の翻訳や推敲に使ってよいが、説明は自分の言葉で行う。
+6. `Assisted-by`、`Co-developed-by` などのトレーラーを含め、コミットを AI/LLM に帰属させない。
+7. コミットメッセージは短くし、重要な文脈は pull request の説明に書く。
+8. これらのルールに従えない場合は、変更を提出しない。
 
 ## ライセンス
 
-OpenCodeReviewにコントリビューションすることで、あなたのコントリビューションが[Apache License 2.0](../../LICENSE)の下でライセンスされることに同意したことになります。
+コントリビューションを行うことで、あなたの貢献が [Apache License 2.0](../../LICENSE) の下でライセンスされることに同意したものとみなされます。

@@ -6,6 +6,8 @@ sidebar:
 
 OCR'ı her Pull Request veya Merge Request üzerinde çalıştırın. Ana depo, kopyalayıp yapılandırabileceğiniz iki hazır iş akışı sunar: GitHub Actions ve GitLab CI. İkisi de [Komut satırı başvurusu](../../cli-reference/#json) belgesindeki çekirdek komutun etrafındaki ince bir entegrasyon katmanıdır.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## CI/CD entegrasyonu nasıl çalışır? {#how-ci-cd-integration-works}
 
 Bu sayfadaki tüm örnekler aynı düzeni izler. Aşağıdaki GitHub Actions ve GitLab CI bölümleri bunun somut uygulamalarıdır:

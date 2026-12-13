@@ -4,7 +4,7 @@ sidebar:
   order: 14
 ---
 
-Yaygın hatalar, beklenmedik durumlar ve davranış soruları. Sorununuz burada yoksa çalıştırdığınız adımlar ve tam çıktıyla [GitHub kaydı](https://github.com/alibaba/open-code-review/issues) açın.
+Yaygın hatalar, beklenmedik durumlar ve davranış soruları. Sorununuz burada yoksa çalıştırdığınız adımlar ve tam çıktıyla [GitHub kaydı](https://github.com/oOSomnus/open-code-review/issues) açın.
 
 ## Yapılandırma ve başlangıç {#configuration-startup}
 
@@ -241,31 +241,36 @@ Yerleşik destek yoktur. Önerilen yöntem:
 2. Hash verisi içerdiği bilinen dosyaları `exclude` listesine ekleyin.
 3. Gizli bilgileri farklardan uzak tutmak için `git diff --no-textconv` filtreleri veya commit öncesi maskeleme kullanın.
 
-“Maskeleme kuralı” yol haritasındadır; [iş kayıtlarını](https://github.com/alibaba/open-code-review/issues) izleyin.
+“Maskeleme kuralı” yol haritasındadır; [iş kayıtlarını](https://github.com/oOSomnus/open-code-review/issues) izleyin.
 
 ## Diğer {#misc}
 
 ### Değişiklik günlüğü nerede? {#where-s-the-changelog}
 
-[GitHub Releases](https://github.com/alibaba/open-code-review/releases) sayfasında; her sürümün notları Conventional Commits üzerinden üretilir.
+Fork tarafından barındırılan bir değişiklik günlüğü yayımlanmıyor. Kendi çalışma kopyanızda `git log` çalıştırın; [üst projenin sürümleri](https://github.com/alibaba/open-code-review/releases) Alibaba projesinin notlarını içerir.
 
 ### Git dışındaki sürüm kontrol sistemleri destekleniyor mu? {#does-ocr-support-non-git-vcs}
 
-Hayır. Fark sağlayıcıları `git` çalıştırır. SVN / Mercurial vb. yeni sağlayıcı gerektirir; Hg desteğiyle ilgili kayıt [buradadır](https://github.com/alibaba/open-code-review/issues).
+Hayır. Fark sağlayıcıları `git` çalıştırır. SVN / Mercurial vb. yeni sağlayıcı gerektirir; Hg desteğiyle ilgili kayıt [buradadır](https://github.com/oOSomnus/open-code-review/issues).
 
 ### İkili dosya neden `opencodereview`, CLI ise `ocr`? {#why-is-the-binary-called-opencodereview-but-the-cli-is-ocr}
 
 Sürümlerdeki statik ikili dosya projenin adını taşır (`opencodereview`); NPM sarmalayıcısı kolay kullanım için `ocr` olarak yükler. Kaynaktan derlemede `dist/opencodereview` (Windows'ta `dist/opencodereview.exe`) oluşur; `$PATH` üzerindeki bir yere `ocr` adıyla kopyalayın.
 
+### Bu forklu nasıl yüklerim veya güncellerim? {#how-do-i-install-or-update-this-fork}
+
+`oOSomnus/open-code-review` klonundan derleyin: `make build` çalıştırın, ardından `dist/opencodereview` dosyasını `PATH` üzerinde `ocr` olarak yükleyin. Güncellemek için forkun `main` dalına dönün, `git pull --ff-only` çalıştırın, yeniden derleyin ve ikili dosyayı değiştirin. Hangi derlemenin çalıştığını `ocr --version` doğrular. npm paketi, Homebrew formülü, yükleme betikleri ve GitHub sürümleri Alibaba üst projesinin ürünleridir; bu forklu yüklemezler. Tam adımlar [Yükleme](../installation/) sayfasındadır.
+
 ### Nasıl kaldırırım? {#how-do-i-uninstall}
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review        # NPM install
-sudo rm /usr/local/bin/ocr                              # binary install
+rm "$HOME/.local/bin/ocr"                               # fork source build
+npm uninstall -g @alibaba-group/open-code-review        # upstream npm install
+sudo rm /usr/local/bin/ocr                              # upstream binary install
 rm -rf ~/.opencodereview                                # all state
 ```
 
-OCR, NPM ikili dosya indirmesi dışında `~/.opencodereview` dışına yazmaz. Bu dizini kaldırmak geçmişi, yapılandırmayı ve kullanıcı kurallarını siler.
+Yalnızca eklediğiniz ikili dosyayı ve durumu kaldırın. OCR yapılandırmasını, oturumlarını ve kullanıcı başına kurallarını `~/.opencodereview` altında yazar; bu dizini silmek bunları temizler.
 
 ## Ayrıca bakın {#see-also}
 

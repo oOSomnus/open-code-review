@@ -23,7 +23,9 @@ A VS Code code-review extension built on the [`open-code-review`](https://www.np
 
 ## Prerequisites
 
-1. Install the `ocr` CLI globally:
+1. Make an `ocr` CLI available on the `PATH` the IDE process sees. The extension only runs the `ocr` it finds there.
+
+   The command below installs the upstream Alibaba package, not this fork. To use the fork, build it from source and expose `dist/opencodereview` as `ocr` on that `PATH`:
 
    ```bash
    npm i -g @alibaba-group/open-code-review

@@ -106,6 +106,53 @@ aceita `thinking: {"type":"disabled"}`. As configurações de `extra_body` salva
 preservadas, então remova qualquer substituição `thinking: {"type":"disabled"}` ao trocar
 para o M4 ou o Flash.
 
+### Provedores Pi (chaves de API e assinaturas) {#pi-providers-api-keys-and-subscriptions}
+
+O OCR pode encaminhar uma execução pelo catálogo de provedores do [Pi](https://pi.dev) em vez de um preset embutido. O Pi fornece todos os provedores e modelos que ele distribui, com chaves de API, OAuth de assinatura e credenciais de nuvem do ambiente, então o mesmo provedor funciona com o método de autenticação que você já usa.
+
+O Pi não vem incluído. Instale o SDK fixado uma vez (requer Node.js >= 22.19.0 e npm), depois descubra e autentique provedores. O Node.js também executa a ponte instalada no momento da revisão; provedores embutidos não precisam dele.
+
+```bash
+ocr pi install
+ocr pi providers                 # every provider the pinned SDK exposes
+ocr pi models anthropic          # chat models for one provider
+ocr pi login anthropic           # subscription sign-in; add --api-key for a key
+ocr pi status anthropic          # credential readiness, as JSON
+```
+
+Selecione um provedor Pi com o prefixo `pi:` e qualquer ID de modelo de
+`ocr pi models`:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+Para uma única execução, passe a mesma seleção na linha de comando:
+
+```bash
+ocr review --provider pi:openai-codex --model gpt-5.4-codex --format json
+```
+
+O Pi mantém as credenciais no próprio diretório de agente (`~/.pi/agent`, ou o
+diretório indicado por `PI_CODING_AGENT_DIR`), então um login Pi existente é
+reutilizado em vez de copiado. As variáveis de ambiente do provedor continuam
+funcionando: `OPENAI_API_KEY`, por exemplo, é usada quando não existe chave
+armazenada. O `ocr pi logout <provider>` remove um provedor sem tocar nos
+outros, e o `ocr pi login` renova um token OAuth expirado na próxima
+requisição.
+
+Uma entrada `custom_providers` chamada exatamente `pi:<provider>` tem precedência
+sobre o Pi, então uma configuração existente nunca é repontada. Para mudar esse
+nome para o Pi, remova primeiro a entrada personalizada.
+
+Solução de problemas: `ocr pi status <provider>` informa o estado da credencial e
+sai com código diferente de zero quando ela não está pronta. Erros de revisão
+apontam para o comando que os corrige: `ocr pi install` para um SDK ausente,
+`ocr pi login` para credenciais e `ocr pi models` para um modelo desconhecido. Um
+diretório de instalação danificado é informado em vez de sobrescrito; remova-o e
+execute `ocr pi install` novamente.
+
 ## Prévia do Sign in with ChatGPT {#sign-in-with-chatgpt-preview}
 
 Esta prévia acrescenta o provedor embutido `chatgpt` para a Responses API pública. Ele não tem variável de ambiente de chave de API. Veja o [guia da prévia do ChatGPT](../chatgpt-preview/) para as restrições de login, consentimento e uso.

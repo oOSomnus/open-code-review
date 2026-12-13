@@ -23,7 +23,7 @@ export const ja: TranslationKeys = {
 
   // Hero
   'hero.title': 'AIコードレビュー\n数百万の実タスクで検証済み',
-  'hero.description': 'Open Code Review は、アリババの実戦検証済みコードレビュー Agent をワークフローに統合します。任意の LLM に接続し、データを完全にプライベートに保ち、開発者が実際に採用するレビューコメントを取得できます。',
+  'hero.description': 'Open Code Review の個人フォークです。ソースからビルドし、対応モデルに接続して、Git の変更またはファイル全体をレビューします。npm パッケージ、Homebrew の式、インストールスクリプトは Alibaba 上流プロジェクトのものです。',
   'hero.connectAgent': 'エージェントに追加',
   'hero.terminal': 'ターミナル',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const ja: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'その他',
   'hero.allInstallOptions': 'すべてのインストール方法',
+  'hero.buildFromSource': 'このフォークをソースからビルド',
+  'hero.upstreamInstallOptions': '上流のインストール方法',
+  'hero.upstreamInstallNote': 'これらのコマンドは Alibaba 上流のビルドをインストールし、このフォークではありません。',
 
   // Error boundary
   'error.pageLoadFailed': 'ページの読み込みに失敗しました。',
@@ -45,6 +48,7 @@ export const ja: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': '上流の指標: Alibaba での利用状況、npm ダウンロード数、ベンチマーク結果は上流プロジェクトを表し、このフォークのものではありません。',
   'highlights.stat1Label': '社内アクティブユーザー',
   'highlights.stat1Caption': 'Alibabaグループ内で実戦検証済み',
   'highlights.stat2Value': '150K+',
@@ -91,7 +95,7 @@ export const ja: TranslationKeys = {
   'benchmark.latest': '最新',
   'benchmark.bestScore': '最高 F1',
   'benchmark.title': '80名以上のシニアエンジニアによるクロスバリデーション',
-  'benchmark.subtitle': '50の人気オープンソースリポジトリから選定した200の実PullRequestを含む、10のプログラミング言語、多様な問題タイプ、様々な変更規模をカバーする実世界のCodeReviewベンチマーク。',
+  'benchmark.subtitle': '上流プロジェクトの AACR-Bench の元結果で、10 言語にわたる 200 件の実際の Pull Request を対象としています。この数値は上流ビルドを表し、このフォークのものではありません。',
   'benchmark.colRank': 'ランク (F1)',
   'benchmark.colModel': 'モデル',
   'benchmark.colSource': 'ソース',
@@ -103,7 +107,7 @@ export const ja: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'お問い合わせ',
+  'footer.contact': 'フォークのメンテナー',
   'footer.copyright': '© Copyright 2026. All rights reserved.',
 
   // Docs Page
@@ -301,6 +305,7 @@ export const ja: TranslationKeys = {
 
   // Blog
   'blog.title': 'ブログ',
+  'blog.upstreamNote': 'これらの記事は上流の Open Code Review プロジェクトが公開したもので、履歴としてここに残しています。',
   'blog.allTags': 'すべて',
   'blog.backToList': '← ブログに戻る',
   'blog.toc': '目次',

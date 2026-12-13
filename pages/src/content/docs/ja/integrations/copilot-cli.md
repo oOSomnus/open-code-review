@@ -8,6 +8,8 @@ OCR を、他のコーディングエージェントと同じポータブルな 
 [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli)
 内でエンドツーエンドに実行します——diff をレビューし、発見を分類し、採用すべきものを修正します。この統合はコピーするだけで使える skill です——フックをインストールせず、必須の指示を追加せず、リポジトリの動作を変更しません。
 
+> リモートのインストールコマンドと配布物は上流の Alibaba プロジェクトのものです。この fork を使うときは `ocr` をソースからビルドし、`dist/opencodereview` を `PATH` に置いてください。このリポジトリ内のプラグインとスキルはそのまま使えます。
+
 ## リポジトリに含まれるもの
 
 ワークフローは agent に依存しない skill

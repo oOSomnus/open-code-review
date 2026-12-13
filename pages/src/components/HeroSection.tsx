@@ -351,6 +351,25 @@ const HeroSection: React.FC = () => {
             </p>
           </div>
 
+          <div className="flex w-full max-w-[520px] flex-col gap-3">
+            <Link
+              to="/docs/installation"
+              className="inline-flex items-center justify-center rounded-lg border border-white/80 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {t('hero.buildFromSource')}
+            </Link>
+            <Link to="/docs/agent-skill" className={installControlClass(false)}>
+              <img src={brandIcon} alt="" className="h-3.5 w-3.5 shrink-0 object-cover object-left" />
+              {t('hero.connectAgent')}
+            </Link>
+          </div>
+
+          {/* Upstream packages install the Alibaba build, so they stay collapsed. */}
+          <details className="w-full max-w-[520px] rounded-lg border border-white/[0.12] bg-black/40 px-3 py-2">
+            <summary className="cursor-pointer select-none text-sm font-medium text-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              {t('hero.upstreamInstallOptions')}
+            </summary>
+            <p className="mt-2 text-xs leading-5 text-white/45">{t('hero.upstreamInstallNote')}</p>
           {/* Install channels — tab switcher */}
           <div style={{ width: '100%', maxWidth: 520 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: 8 }}>
@@ -466,15 +485,10 @@ const HeroSection: React.FC = () => {
             <InstallCommand command={activeChannel.cmd} onCopy={handleCopy} />
           </div>
 
-          <section aria-labelledby="hero-connect-agent" className="w-full max-w-[520px]">
-            <h2 id="hero-connect-agent" className="mb-2 flex">
-              <Link to="/docs/agent-skill" className={installControlClass(true)}>
-                <img src={brandIcon} alt="" className="h-3.5 w-3.5 shrink-0 object-cover object-left" />
-                {t('hero.connectAgent')}
-              </Link>
-            </h2>
+          <section aria-label={t('hero.connectAgent')} className="mt-3 w-full max-w-[520px]">
             <InstallCommand command={AGENT_INSTALL_COMMAND} onCopy={handleCopy} />
           </section>
+          </details>
         </div>
 
         {/* Terminal */}

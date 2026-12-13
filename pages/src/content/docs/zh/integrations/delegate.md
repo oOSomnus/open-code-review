@@ -6,6 +6,8 @@ sidebar:
 
 OCR 负责确定性工程（文件筛选、规则解析），宿主 Agent 使用自身的 LLM 能力执行实际的代码审查。OCR 端无需配置 LLM。
 
+> 远程安装命令与发布包来自上游 Alibaba 项目。使用本 fork 时，请从源码构建 `ocr`，并将 `dist/opencodereview` 放入 `PATH`；本仓库中的插件与技能文件可直接使用。
+
 ## 何时使用委托模式
 
 委托模式专为订阅制 AI 编码代理设计 — 如 Claude Code、Codex、Cursor、Open Code、Qoder 等。这些工具已内置 LLM 订阅额度，使用委托模式可以直接复用宿主 Agent 的订阅额度进行代码审查，无需额外配置模型或 API Key。

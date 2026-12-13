@@ -1,14 +1,13 @@
 name: Bug Report
 description: Report a bug encountered while using OpenCodeReview
 labels: ["bug"]
-type: Bug
 body:
   - type: markdown
     attributes:
       value: |
         Thank you for taking the time to report a bug! Please fill out the form below so we can investigate effectively.
 
-        Before opening a new issue, please [search existing issues](https://github.com/alibaba/open-code-review/issues) to avoid duplicates.
+        This repository is a personal fork. Before opening a new issue, search the existing issues here to avoid duplicates. Do not report fork bugs upstream.
 
   - type: input
     id: version
@@ -38,11 +37,11 @@ body:
     attributes:
       label: Installation Method
       options:
-        - npm (global)
-        - Homebrew
-        - MacPorts
-        - GitHub Release binary
         - Built from source
+        - npm (global, upstream package)
+        - Homebrew (upstream formula)
+        - MacPorts (upstream)
+        - GitHub Release binary (upstream)
     validations:
       required: true
 
@@ -56,6 +55,7 @@ body:
         - OpenAI
         - Azure OpenAI
         - Other OpenAI-compatible endpoint
+        - Pi backend
     validations:
       required: true
 

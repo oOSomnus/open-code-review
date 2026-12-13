@@ -6,6 +6,8 @@ sidebar:
 
 O Open Code Review (OCR) se integra a agentes de código por meio de plugins específicos de cada plataforma e de Agent Skills portáteis.
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## Escolha seu agente {#choose-your-agent}
 
 | Agente | Integração | Instalação |

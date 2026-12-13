@@ -6,7 +6,7 @@ sidebar:
 
 每个 `ocr` 子命令、参数与退出行为的完整参考。
 
-## 全局用法
+## 全局用法 {#global-usage}
 
 ```text
 OpenCodeReview - AI-Powered Code Review CLI
@@ -45,7 +45,7 @@ Use "ocr session -h" for more information about session inspection.
 GitHub: https://github.com/alibaba/open-code-review
 ```
 
-## 全局参数
+## 全局参数 {#global-flags}
 
 所有命令均可使用，且放在子命令前后皆可
 （`ocr --color=never review` 与 `ocr review --color=never` 等价）。
@@ -62,7 +62,7 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 
 `TERM=dumb` 同样会关闭颜色。
 
-## 命令总览
+## 命令总览 {#command-summary}
 
 | 命令                                   | 别名                                                 | 作用                                                                                                            |
 | -------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -70,11 +70,18 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 | `ocr scan`                             | `ocr s`                                              | 无需 Git diff，扫描完整文件。                                                                                   |
 | `ocr rules check <file>`               | —                                                    | 显示某文件路径适用哪条规则及其来源。                                                                            |
 | `ocr config set <key> <value>`         | —                                                    | 将一个配置值持久化到 `~/.opencodereview/config.json`。                                                          |
-| `ocr config unset <key>`               | —                                                    | 清除一个已保存的配置值（`provider`、`max_tokens`、`effort`、`custom_providers.<name>`、`mcp_servers.<name>`）。 |
+| `ocr config unset custom_providers.<name>` | —                                                 | 删除一个自定义 provider（若它是当前项，会清除生效的 `provider`/`model`）。                                       |
 | `ocr config provider`                  | —                                                    | 交互式 provider 配置 TUI。                                                                                      |
 | `ocr config model`                     | —                                                    | 交互式 model 选择 TUI。                                                                                         |
+| `ocr tui`                              | —                                                    | 打开交互式工作台（在终端上裸 `ocr` 也会打开）。                                                                  |
 | `ocr llm test`                         | —                                                    | 发送一条简短 chat 请求以验证配置的端点。                                                                        |
 | `ocr llm providers`                    | —                                                    | 列出所有内置 LLM provider。                                                                                     |
+| `ocr pi install`                       | —                                                    | 安装固定版本的 Pi SDK（需要 Node.js 和 npm）。                                                                  |
+| `ocr pi providers`                     | —                                                    | 列出已安装的 Pi SDK 提供的所有 provider。                                                                       |
+| `ocr pi models <provider>`             | —                                                    | 列出某个 Pi provider 的 chat 模型。                                                                             |
+| `ocr pi login <provider>`              | —                                                    | 通过 OAuth 登录，或用 `--api-key` 保存 API key。                                                                |
+| `ocr pi logout <provider>`             | —                                                    | 移除某个 provider 已保存的凭据。                                                                                |
+| `ocr pi status <provider>`             | —                                                    | 报告某个 provider 的凭据是否就绪。                                                                              |
 | `ocr session list`                     | `ocr sessions list`, `ocr session ls`                | 列出已保存的评审会话。                                                                                          |
 | `ocr session show <id>`                | `ocr sessions show <id>`                             | 查看单个会话及其逐文件检查点。                                                                                  |
 | `ocr session comments <id>`            | `ocr sessions comments <id>`                         | 输出单个会话中记录的评审评论。                                                                                  |
@@ -86,13 +93,13 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 
 `ocr` 和 `ocr -h` 打印顶层用法。每个子命令也接受 `-h` / `--help`。
 
-## `ocr review`
+## `ocr review` {#ocr-review}
 
 主命令。解析 Git diff，把语义相关的文件分组，为每组分发一个子 agent，收集评审评论并打印。
 `review` 和 `scan` 的最终报告在文本、JSON 和 SARIF 三种格式中都按严重程度从低到高列出问题：`low`、`medium`、`high`、`critical`。
 未指定严重程度或严重程度无法识别的问题排在 `low` 之前。同一级别的问题保留本次运行的收集顺序；由于是并行执行，多次运行的顺序可能不同。
 
-### 概要
+### 概要 {#synopsis}
 
 ```text
 ocr review [flags]
@@ -102,7 +109,7 @@ ocr r      [flags]   (alias)
 若不传任何参数，OCR 以**工作区模式**运行——评审当前目录所在仓库中所有 staged +
 unstaged + untracked 变更。
 
-### 参数
+### 参数 {#flags}
 
 | 参数                               | 简写 | 默认            | 说明                                                                                                                                                                                                                                                                                                                                |
 | ---------------------------------- | ---- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -137,7 +144,7 @@ unstaged + untracked 变更。
 > 工作区快照包含已跟踪文件和未被 Git 忽略的未跟踪文件，不修改仓库的索引、引用或对象库。快照模式不启动无法固定读取内容的外部 MCP 工具。新评审若无法可靠捕获快照，Review 改读实时工作区，Analysis 则给出诊断。
 > `--resume` 支持区间、单 commit 与工作区评审，不能与 `--preview` 同时使用。
 
-### 单次运行的 LLM 选择
+### 单次运行的 LLM 选择 {#per-run-llm-selection}
 
 `review` 和 `scan` 都接受 `--provider` 与 `--model`。这些覆盖仅作用于当前调用，
 不会修改已保存的配置：
@@ -157,9 +164,9 @@ ocr scan --provider openai-responses --model gpt-6.2-sol --format json
 如果模型既不在内置列表中，也不在 `providers.<name>.models` 中，OCR 会向 stderr
 输出警告，并交由 provider 验证。自定义 provider 仍遵循原有的 `--model` 校验规则。
 
-### 模式
+### 模式 {#modes}
 
-#### 工作区模式（默认）
+#### 工作区模式（默认） {#workspace-mode-default}
 
 ```bash
 ocr review
@@ -174,7 +181,7 @@ OCR 从两条 git 命令组装工作树变更：
 
 这通常是 commit 前你想要的。如需更小的范围，请选择性暂存。
 
-#### 区间模式
+#### 区间模式 {#range-mode}
 
 ```bash
 ocr review --from main --to feature-branch
@@ -183,7 +190,7 @@ ocr review --from main --to feature-branch
 OCR 计算 `merge-base(main, feature-branch)..feature-branch`，因此你只看到
 feature 分支*引入*的 diff——而非分支切出后落到 `main` 上的无关变更。
 
-#### Commit 模式
+#### Commit 模式 {#commit-mode}
 
 ```bash
 ocr review --commit abc123
@@ -204,7 +211,7 @@ OCR 构建版本见 `analysis/result.json` 的 `ocr_version`，或合并报告 J
 
 开启 `OCR_RAW_LOGGING=1` 后，评审和分析的每次 HTTP 尝试都写入 OCR 存储目录下同一个[原始日志文件](../telemetry/) `raw/<encoded-repo>/<session-id>.jsonl`，与分析执行日志分开保存。
 
-### 恢复中断的评审
+### 恢复中断的评审 {#resuming-interrupted-reviews}
 
 每次 `ocr review` 都会在 `~/.opencodereview/sessions/` 下保存本地会话日志。
 正常完成的文本输出只展示评审结果，不打印 session ID；可使用
@@ -217,7 +224,7 @@ ocr session show <session-id>
 ocr session comments <session-id>
 ocr review --from main --to feature-branch --resume <session-id>
 ocr review --commit abc123 --resume <session-id>
-ocr review --resume <session-id>   # 工作区（不传模式参数）
+ocr review --resume <session-id>   # workspace (no mode flags)
 ```
 
 恢复逻辑是严格的。只有当本次运行评审的对象与父运行完全一致时，checkpoint 才会被复用：
@@ -242,9 +249,9 @@ ocr review --resume <session-id>   # 工作区（不传模式参数）
 
 被拒绝的恢复不会留下任何产物：不创建 session、不写 manifest、不调用 LLM。
 
-### 输出
+### 输出 {#output}
 
-#### Text（默认，`--audience human`）
+#### Text（默认，`--audience human`） {#text-default-audience-human}
 
 评审运行时流式输出进度行，随后每条评论一个块（带 `path:start-end` 的暗色
 Unicode 分隔头、按 100 列折行的评论正文，以及（存在时）建议替换的彩色内联
@@ -268,13 +275,13 @@ Concurrent map access without a lock — wrap with sync.RWMutex.
 [ocr] Summary: 9 file(s) reviewed, 14 comment(s), ~21344 token(s) used (input: ~18012, output: ~3332), 1m12s elapsed
 ```
 
-#### Text（agent，`--audience agent`）
+#### Text（agent，`--audience agent`） {#text-agent-audience-agent}
 
 评论输出相同，但通过一个内部可静默的 stdout writer 屏蔽进度行
 （[`internal/stdout`](https://github.com/alibaba/open-code-review/blob/main/internal/stdout/stdout.go)）。
 在 CI / 流水线中交给另一个 agent 时使用。
 
-#### JSON
+#### JSON {#json}
 
 ```bash
 ocr review --format json --audience agent
@@ -285,8 +292,8 @@ JSON 文档始终独占 stdout。在默认的 `--audience human` 下，`[ocr]` �
 给解析器：
 
 ```bash
-ocr review --format json > result.json   # 进度仍显示在终端上
-ocr review --format json | jq .summary   # stdout 是单个 JSON 文档
+ocr review --format json > result.json   # progress still visible on the terminal
+ocr review --format json | jq .summary   # stdout is a single JSON document
 ```
 
 传入 `--audience agent` 可完全去掉进度行，或用 `2>/dev/null` 在 shell 层丢弃。
@@ -348,7 +355,7 @@ ocr review --format json | jq .summary   # stdout 是单个 JSON 文档
 }
 ```
 
-### 退出码
+### 退出码 {#exit-codes}
 
 | 码  | 含义                                                                                                   |
 | --- | ------------------------------------------------------------------------------------------------------ |
@@ -358,7 +365,7 @@ ocr review --format json | jq .summary   # stdout 是单个 JSON 文档
 警告会内联打印；JSON 模式下会加入 `warnings` 数组。可查看
 `manifest.coverage.failed` 了解受影响文件及其失败分类。
 
-## `ocr scan`
+## `ocr scan` {#ocr-scan}
 
 无需 Git diff 的全文件扫描。直接从工作树读取每个文件的当前内容交给
 LLM 评审——适合审计陌生代码库或没有有意义 diff 的目录。
@@ -370,7 +377,7 @@ ocr s      [flags]   (alias)
 
 不传入 `--path` 时，扫描整个仓库。
 
-### 参数
+### 参数 {#flags}
 
 | 参数                    | 简写 | 默认     | 说明                                                                                                                                                                                                                                                                                                                           |
 | ----------------------- | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -381,15 +388,15 @@ ocr s      [flags]   (alias)
 | `--resume <session-id>` | -    | -        | 恢复先前的扫描。使用 `ocr session list` 查找会话 ID，并沿用原来的 `--path` 范围。                                                                                                                                                                                                                                              |
 
 ```bash
-ocr scan --preview                              # 查看会扫描哪些文件
-ocr scan --path internal/agent                  # 扫描单个目录
+ocr scan --preview                              # see what would be scanned
+ocr scan --path internal/agent                  # scan one directory
 ocr scan --path internal/agent,internal/llm/client.go
 ocr scan --exclude '**/generated/*,*.pb.go'
 ```
 
 完整参数列表见 `ocr scan -h`。
 
-## `ocr session`
+## `ocr session` {#ocr-session}
 
 列出和查看保存在 `~/.opencodereview/sessions/` 下的本地评审会话日志。
 可用它查找 session ID、查看逐文件检查点状态，并恢复中断的区间或单 commit 评审。
@@ -404,12 +411,14 @@ Sub-commands:
   comments <id>   Show the review comments recorded in one session
 ```
 
-### `ocr session list`
+### `ocr session list` {#ocr-session-list}
 
 ```bash
 ocr session list
 ocr session list --limit 50
 ocr session list --json
+ocr session list --branch feat/my-feature --limit 5
+ocr sessions ls --repo /path/to/repo --branch main --json
 ```
 
 | 参数            | 默认     | 说明                                      |
@@ -418,7 +427,7 @@ ocr session list --json
 | `--json`        | `false`  | 以 JSON 输出会话摘要。                    |
 | `--limit <n>`   | `20`     | 限制列出的会话数量。使用 `0` 表示不限制。 |
 
-### `ocr session show`
+### `ocr session show` {#ocr-session-show}
 
 默认根据 ID 在所有已保存的仓库会话中查找。传入 `--repo .` 可保留原先仅在当前目录
 范围内查找会话的行为。
@@ -442,7 +451,7 @@ ocr session show --repo /path/to/repo <session-id>
 | `--repo <path>` | 所有仓库 | 仅在指定的、仍然存在的仓库目录下查找会话。 |
 | `--json`        | `false`  | 以 JSON 输出会话元数据和逐文件条目。       |
 
-### `ocr session comments`
+### `ocr session comments` {#ocr-session-comments}
 
 输出会话中保存的所有评审评论，渲染风格与 `ocr review` 的终端输出一致
 （路径、行范围、严重程度标签、建议 diff）。
@@ -461,7 +470,7 @@ ocr session comments --severity critical,high --category bug,security <session-i
 | `--severity <list>` | 全部     | 逗号分隔的要包含的严重程度（`critical`、`high`、`medium`、`low`）。 |
 | `--category <list>` | 全部     | 逗号分隔的要包含的类别（如 `bug`、`security`）。                    |
 
-### `ocr session compare`
+### `ocr session compare` {#ocr-session-compare}
 
 将两个会话的问题分为四类：**new**（仅出现在 after 会话）、**persisting**
 （两个会话都有）、**resolved**（仅出现在 before 会话）、**not reviewed**
@@ -485,7 +494,7 @@ ocr session compare --json <before-session-id> <after-session-id>
 | `--repo <path>` | 当前目录 | 要对比会话的仓库。                                                        |
 | `--json`        | `false`  | 以 JSON 输出对比结果（`new`、`persisting`、`resolved`、`not_reviewed`）。 |
 
-### `ocr session export`
+### `ocr session export` {#ocr-session-export}
 
 将单个会话渲染为一个自包含的 HTML 文件。查看器的样式表和脚本会被内联，
 因此该文件可以通过 `file://` 打开而无需任何网络访问，CI 也可以将评审
@@ -507,7 +516,7 @@ ocr session export 20250601-100000-abc123 -o review.html
 | `--repo <path>`         | 当前目录 | 要导出会话的仓库。               |
 | `--output <path>`、`-o` | 标准输出 | 将 HTML 写入文件而不是标准输出。 |
 
-### `ocr session rm`
+### `ocr session rm` {#ocr-session-rm}
 
 从 `~/.opencodereview/sessions/` 中删除一个已保存的会话。如果会话附有 Analysis 报告，其报告、证据和日志也会一并删除。
 
@@ -531,7 +540,7 @@ stdin 一律视为「否」**，因此流水线或 CI 任务需要传入 `--yes`
 | `--repo <path>` | 所有仓库 | 只在该仓库下查找这个会话。 |
 | `--yes`、`-y`   | `false`  | 跳过确认提示。             |
 
-## `ocr rules`
+## `ocr rules` {#ocr-rules}
 
 规则自查。只有一个子命令：
 
@@ -539,8 +548,8 @@ stdin 一律视为「否」**，因此流水线或 CI 任务需要传入 `--yes`
 ocr rules check [flags] <file-path>
 
 Flags:
-  --repo <path>    要检查的项目目录（默认：当前目录）。
-                   如果该目录位于 Git 工作树中，则从工作树根目录加载规则。
+  --repo <path>    Project directory to inspect (default: current directory).
+                   Inside a Git worktree, rules are loaded from the worktree root.
   --rule <path>    Path to a custom rule JSON file
 ```
 
@@ -564,14 +573,14 @@ Rule:
 可用于排查“为什么我的自定义规则没触发？”——完整的优先级说明见
 [评审规则](../review-rules/)。
 
-## `ocr config`
+## `ocr config` {#ocr-config}
 
 将 key 持久化到 `~/.opencodereview/config.json`，并提供交互式配置 TUI。四个
 子命令：
 
 ```text
 ocr config set <key> <value>
-ocr config unset <key>                     Clear a saved config value
+ocr config unset <key>                     Clear a saved key
 ocr config provider                        Interactive provider setup
 ocr config model                           Interactive model selection
 ```
@@ -590,7 +599,7 @@ ocr config model                           Interactive model selection
 
 完整的 key 参考、schema 与示例见[配置](../configuration/)。
 
-## `ocr auth`
+## `ocr auth` {#ocr-auth}
 
 `ocr auth login`、`status` 和 `logout` 默认使用 Sign in with ChatGPT。仍支持显式指定 `--provider chatgpt`。
 
@@ -609,7 +618,7 @@ ocr llm models
 
 `ocr auth` 支持 `--provider chatgpt` 和 `--account <client-id>`；`login` 还支持 `--no-browser`、`--new-account` 和 `--enable-plan`。ChatGPT 不支持 `--device`。`--enable-plan` 会针对已保存的注册请求同意，不能与 `--new-account` 同时使用。模型目录按账户显示；即使目录中没有，显式模型也会被接受。此 provider 的 `extra_body` 仅支持 `reasoning`、`text` 和 `prompt_cache_key`。账户管理、权限和限制请参阅 [ChatGPT 预览版指南](../chatgpt-preview/)。
 
-## `ocr llm`
+## `ocr llm` {#ocr-llm}
 
 LLM 工具命令。三个子命令：
 
@@ -622,7 +631,7 @@ Sub-commands:
   models       List current account-specific ChatGPT models
 ```
 
-### `ocr llm test`
+### `ocr llm test` {#ocr-llm-test}
 
 ```text
 ocr llm test
@@ -643,7 +652,7 @@ Model:  <effective model>
 非零退出意味着端点未完整配置，或请求失败（网络 / 鉴权 / 模型错误）。错误信息
 会指明具体是哪一种。
 
-### `ocr llm providers`
+### `ocr llm providers` {#ocr-llm-providers}
 
 ```text
 ocr llm providers [--json]
@@ -666,7 +675,47 @@ Built-in providers:
 | -------- | ------- | ------------------------------------------------------ |
 | `--json` | `false` | 以 JSON 数组输出 provider 元数据和模型目录，而非表格。 |
 
-## `ocr viewer`
+## `ocr tui` {#ocr-tui}
+
+```text
+ocr tui
+```
+
+在一个屏幕里打开交互式工作台，用于评审、扫描、会话、报告和 provider 设置。当 `ocr` 不带参数和 flag 运行，且 stdin 和 stdout 都是终端时，也会打开同一个工作台；重定向的流保持旧行为，改为打印帮助。`TERM=dumb` 会禁用它。
+
+在主页面上，上下方向键移动，Enter 打开，Ctrl+K 搜索操作，`q` 退出。条目有 Review changes、Scan files、Sessions、Reports、Providers & models、Other tools 和 Search operations。
+
+工作台运行与显式子命令相同的 OCR 操作。脚本应继续调用 `ocr review`、`ocr scan` 和其他子命令；裸 `ocr` 不是脚本入口。当 stdin 或 stdout 被重定向时，显式 `ocr tui` 会以非零码退出并输出 `tui requires an interactive terminal`。
+
+## `ocr pi` {#ocr-pi}
+
+通过 [Pi](https://pi.dev) 的 provider 目录路由一次运行，包括订阅 OAuth。Pi 是可选的，不随 OCR 捆绑；请用 Node.js >= 22.19.0 和 npm 安装其固定版本的 SDK：
+
+```bash
+ocr pi install
+```
+
+```text
+ocr pi install                  Install or repair the pinned Pi SDK
+ocr pi providers [--json]       Every provider the installed SDK exposes
+ocr pi models <provider>        Chat models for one provider
+ocr pi login <provider>         OAuth sign-in (or --api-key for a key)
+ocr pi logout <provider>        Remove one provider's credential
+ocr pi status <provider>        Credential readiness, as JSON
+```
+
+用 `pi:` 前缀和 `ocr pi models` 中的任意模型 ID 选择 provider：
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+同样的选择也可按次运行使用 `--provider pi:<provider> --model <model>`。Pi 读取自己的凭据存储和 provider 的环境变量，因此同一个 provider 可以用 API key 或订阅认证。`ocr pi logout` 只移除一个 provider，不影响其他 provider。
+
+`ocr pi install` 会在使用前验证下载的 SDK，并在安装目录损坏时报告，而不是悄悄替换。评审错误会指向修复它们的命令：`ocr pi install`、`ocr pi login` 或 `ocr pi models`。
+
+## `ocr viewer` {#ocr-viewer}
 
 ```text
 ocr viewer [flags]
@@ -689,7 +738,7 @@ Examples:
 均为空；跳过的原因会与 URL 一并打印。若 auto 拒绝但其实有可用浏览器，用
 `--open=always`。
 
-## `ocr version`
+## `ocr version` {#ocr-version}
 
 ```text
 ocr version
@@ -701,11 +750,11 @@ ocr -V
 （`<GOOS>/<GOARCH>`）、构建日期（存在时），以及 GitHub URL
 （`https://github.com/alibaba/open-code-review`）。
 
-## ocr completion
+## ocr completion {#ocr-completion}
 
 为 `ocr` 生成 shell 补全脚本，以便在 shell 中对命令名、参数和标志进行 Tab 补全。
 
-### Bash
+### Bash {#bash}
 
 仅当前会话生效：
 
@@ -725,7 +774,7 @@ ocr completion bash > /etc/bash_completion.d/ocr
 ocr completion bash > $(brew --prefix)/etc/bash_completion.d/ocr
 ```
 
-### Zsh
+### Zsh {#zsh}
 
 如果 shell 补全尚未启用，请先执行一次：
 
@@ -741,7 +790,7 @@ ocr completion zsh > "${fpath[1]}/_ocr"
 
 需要打开一个新的 shell 才能生效。
 
-### Fish
+### Fish {#fish}
 
 仅当前会话生效：
 
@@ -755,7 +804,7 @@ ocr completion fish | source
 ocr completion fish > ~/.config/fish/completions/ocr.fish
 ```
 
-### PowerShell
+### PowerShell {#powershell}
 
 仅当前会话生效：
 
@@ -771,7 +820,7 @@ ocr completion powershell > ocr.ps1
 
 然后在 PowerShell 配置文件中添加一行以加载 `ocr.ps1`。
 
-## 提示与注意
+## 提示与注意 {#tips-gotchas}
 
 - `--audience agent` **并不**隐含 `--format json`。两者控制不同的事——屏蔽 UI
   vs 结构化载荷。需要二者兼得时组合使用。
@@ -783,7 +832,7 @@ ocr completion powershell > ocr.ps1
   合计变更行数也没达到 `PLAN_MODE_GROUP_LINE_THRESHOLD`（`100`，仅对多文件组
   生效）时，plan 阶段会被**自动跳过**。
 
-## 另见
+## 另见 {#see-also}
 
 - [快速开始](../quickstart/)——安装并完成首次评审。
 - [配置](../configuration/)——参数背后的环境变量与 config key。

@@ -6,6 +6,10 @@ Create an annotated git tag with an auto-generated summary of changes since the 
 
 - `$ARGUMENTS`: Optional version number (e.g., `v1.2.0`). If omitted, auto-increment the patch version from the latest tag.
 
+## Warning
+
+Pushing a `v*` tag triggers the inherited release workflow, and manual workflow dispatch can reach the same jobs. These release jobs target the Alibaba npm packages and releases; do not use this command as the fork's update or distribution step. Confirm the workflow's repository guards and credentials before creating a tag.
+
 ## Workflow
 
 ### Step 1: Determine version

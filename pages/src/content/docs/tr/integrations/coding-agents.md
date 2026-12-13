@@ -6,6 +6,8 @@ sidebar:
 
 Open Code Review (OCR), kodlama ajanı entegrasyonları için platforma özel eklentiler ve taşınabilir ajan becerileri (Agent Skills) sunar.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## Ajanınızı seçin {#choose-your-agent}
 
 | Ajan | Entegrasyon | Kurulum |

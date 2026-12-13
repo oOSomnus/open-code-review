@@ -64,7 +64,7 @@ describe('Turkish localization', () => {
   it.each([
     ['openid connect', 'chatgpt-preview', 'OpenID Connect'],
     ['GITHUB RELEASE', 'installation', 'GitHub Release'],
-    ['intellij idea', 'contributing', 'IntelliJ IDEA'],
+    ['CONTRIBUTING.MD', 'contributing', 'CONTRIBUTING.md'],
   ])('finds "%s" in the Turkish %s guide', async (query, slug, name) => {
     const docs = await loadLanguageContent('tr');
     expect(searchDocs(query, { language: 'tr', docs })).toContainEqual(

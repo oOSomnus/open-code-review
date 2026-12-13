@@ -6,7 +6,7 @@ sidebar:
 
 Common errors, surprises, and "is this supposed to do that?" questions.
 If your problem isn't here, open a
-[GitHub issue](https://github.com/alibaba/open-code-review/issues) with
+[GitHub issue](https://github.com/oOSomnus/open-code-review/issues) with
 the steps you ran and the full output.
 
 ## Configuration & startup
@@ -397,20 +397,21 @@ Not built-in. The recommended workflow:
    secrets out of diffs.
 
 A "redaction rule" feature is on the roadmap; track
-[the issue tracker](https://github.com/alibaba/open-code-review/issues).
+[the issue tracker](https://github.com/oOSomnus/open-code-review/issues).
 
 ## Misc
 
 ### Where's the changelog?
 
-[GitHub Releases](https://github.com/alibaba/open-code-review/releases)
-— each release has notes generated from Conventional Commits.
+No fork-hosted changelog is published. Run `git log` in your checkout; the
+[upstream Releases](https://github.com/alibaba/open-code-review/releases)
+hold the Alibaba project's notes.
 
 ### Does OCR support non-Git VCS?
 
 No. The diff providers shell out to `git`. SVN / Mercurial / etc. would
 need new providers; an issue for Hg support is open
-[here](https://github.com/alibaba/open-code-review/issues).
+[here](https://github.com/oOSomnus/open-code-review/issues).
 
 ### Why is the binary called `opencodereview` but the CLI is `ocr`?
 
@@ -420,17 +421,20 @@ ergonomics. If you build from source you get `dist/opencodereview`
 (`dist/opencodereview.exe` on Windows) —
 copy it to `ocr` on your `$PATH`.
 
+### How do I install or update this fork?
+
+Build from a clone of `oOSomnus/open-code-review`: run `make build`, then install `dist/opencodereview` as `ocr` on your `PATH`. To update, return to the fork's `main`, run `git pull --ff-only`, rebuild, and replace the binary. `ocr --version` confirms which build runs. The npm package, Homebrew formula, install scripts, and GitHub releases are upstream Alibaba artifacts; they do not install this fork. The full steps are in [Installation](../installation/).
+
 ### How do I uninstall?
 
 ```bash
-npm uninstall -g @alibaba-group/open-code-review        # NPM install
-sudo rm /usr/local/bin/ocr                              # binary install
+rm "$HOME/.local/bin/ocr"                               # fork source build
+npm uninstall -g @alibaba-group/open-code-review        # upstream npm install
+sudo rm /usr/local/bin/ocr                              # upstream binary install
 rm -rf ~/.opencodereview                                # all state
 ```
 
-OCR doesn't write outside `~/.opencodereview` (apart from the binary
-download via NPM), so removing that directory wipes history, config,
-and per-user rules.
+Remove only the binary and state you added. OCR writes its config, sessions, and per-user rules under `~/.opencodereview`; deleting that directory wipes them.
 
 ## See Also
 

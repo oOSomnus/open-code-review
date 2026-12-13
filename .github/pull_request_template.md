@@ -10,6 +10,7 @@
 - [ ] Refactoring (no functional changes)
 - [ ] Documentation update
 - [ ] CI / Build / Tooling
+- [ ] Upstream sync or port
 
 ## How Has This Been Tested?
 
@@ -17,19 +18,27 @@
 <!-- Include relevant details about your test configuration. -->
 
 - [ ] `make test` passes locally
+- [ ] `make check` passes locally
+- [ ] Website checks pass when `pages/` changed (`npm run typecheck`, `npm test`, `npm run build`)
 - [ ] Manual testing (describe below)
 
 ## Checklist
 
-- [ ] My code follows the project's coding style (`go fmt`, `go vet`)
+- [ ] One logical change per PR
 - [ ] I have performed a self-review of my code
 - [ ] I have added tests that prove my fix is effective or my feature works
-- [ ] New and existing unit tests pass locally with my changes
-- [ ] I have updated the documentation accordingly (if applicable)
-- [ ] I have signed the CLA
-- [ ] I did not use AI/LLM to create this PR, or I disclosed the tool/model below and reviewed its output; I did not attribute commits to AI and will answer maintainer questions and review comments myself without AI/LLM.
+- [ ] I have updated the documentation that this change affects
+- [ ] I did not use AI/LLM to create this PR, or I disclosed the tool/model below and reviewed its output; I did not attribute commits to AI and will answer review questions myself without AI/LLM.
 
 <!-- Please disclose the model used here if AI was used. -->
+
+## Upstream Sync or Port
+
+<!-- Complete only when this PR incorporates upstream work. -->
+
+- Upstream commit(s) or `upstream/main` SHA:
+- Conflicts resolved and behavior kept from this fork:
+- Verification performed after the merge or cherry-pick:
 
 ## Related Issues
 

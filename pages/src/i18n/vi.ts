@@ -23,7 +23,7 @@ export const vi: TranslationKeys = {
 
   // Hero
   'hero.title': 'Rà soát mã bằng AI\nĐã kiểm chứng trên hàng triệu tác vụ thực tế',
-  'hero.description': 'Open Code Review đưa Agent rà soát mã đã qua thử lửa của Alibaba vào quy trình làm việc của bạn. Kết nối bất kỳ LLM nào, giữ dữ liệu hoàn toàn riêng tư, và nhận những nhận xét rà soát mà lập trình viên thực sự áp dụng.',
+  'hero.description': 'Bản fork cá nhân của Open Code Review. Hãy dựng từ mã nguồn, kết nối một mô hình được hỗ trợ và rà soát thay đổi Git hoặc toàn bộ tệp. Gói npm, công thức Homebrew và script cài đặt thuộc dự án Alibaba upstream.',
   'hero.connectAgent': 'Thêm vào agent của bạn',
   'hero.terminal': 'Terminal',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const vi: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'Thêm',
   'hero.allInstallOptions': 'Mọi tùy chọn cài đặt',
+  'hero.buildFromSource': 'Dựng fork này từ mã nguồn',
+  'hero.upstreamInstallOptions': 'Tùy chọn cài đặt upstream',
+  'hero.upstreamInstallNote': 'Các lệnh này cài bản dựng Alibaba upstream, không phải fork này.',
 
   // Error boundary
   'error.pageLoadFailed': 'Không tải được trang này.',
@@ -45,6 +48,7 @@ export const vi: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': 'Số liệu upstream: mức sử dụng tại Alibaba, lượt tải npm và kết quả benchmark mô tả dự án upstream, không phải fork này.',
   'highlights.stat1Label': 'NGƯỜI DÙNG NỘI BỘ ĐANG HOẠT ĐỘNG',
   'highlights.stat1Caption': 'Đã qua thử lửa bên trong Alibaba Group',
   'highlights.stat2Value': '150K+',
@@ -89,7 +93,7 @@ export const vi: TranslationKeys = {
   'benchmark.latest': 'Mới nhất',
   'benchmark.bestScore': 'F1 cao nhất',
   'benchmark.title': 'Được kiểm chứng chéo bởi hơn 80 kỹ sư cấp cao',
-  'benchmark.subtitle': 'Một benchmark rà soát mã trong thế giới thực chọn từ 50 kho mã nguồn mở phổ biến, gồm 200 Pull Request thật, bao phủ 10 ngôn ngữ lập trình, đa dạng loại vấn đề và kích thước changeset khác nhau.',
+  'benchmark.subtitle': 'Kết quả AACR-Bench gốc của dự án upstream, gồm 200 pull request thật trên 10 ngôn ngữ. Những số liệu này mô tả bản dựng upstream, không phải fork này.',
   'benchmark.colRank': 'HẠNG (F1)',
   'benchmark.colModel': 'MÔ HÌNH',
   'benchmark.colSource': 'NGUỒN',
@@ -101,7 +105,7 @@ export const vi: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'Liên hệ với chúng tôi',
+  'footer.contact': 'Người duy trì fork',
   'footer.copyright': '© Copyright 2026. All rights reserved.',
 
   // Docs Page (keep existing)
@@ -299,6 +303,7 @@ export const vi: TranslationKeys = {
 
   // Blog
   'blog.title': 'Blog',
+  'blog.upstreamNote': 'Các bài viết này do dự án Open Code Review upstream xuất bản và được giữ lại để tra cứu lịch sử.',
   'blog.allTags': 'Tất cả',
   'blog.backToList': '← Quay lại Blog',
   'blog.toc': 'NỘI DUNG',

@@ -6,6 +6,8 @@ sidebar:
 
 Diğer kodlama ajanlarının da kullandığı taşınabilir [Ajan becerisi](../agent-skill/) ile OCR'yi [GitHub Copilot CLI](https://docs.github.com/en/copilot/concepts/agents/about-copilot-cli) içinde uçtan uca çalıştırın: farkı inceleyin, bulguları sınıflandırın ve değerli olanları düzeltin. Entegrasyon, kopyalanıp kullanılabilen bir beceridir; kanca kurmaz, zorunlu talimat eklemez ve depo davranışını değiştirmez.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## Depoda neler var? {#what-ships-in-the-repo}
 
 İş akışı ajandan bağımsız [`skills/open-code-review/SKILL.md`](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md) becerisindedir. [`plugins/open-code-review/plugin.json`](https://github.com/alibaba/open-code-review/blob/main/plugins/open-code-review/plugin.json) konumundaki Copilot CLI eklenti bildirimi (Agent Plugins 1.0), becerileri `copilot plugin install` için paketler. Copilot CLI standart konumlardan beceri okumayı sürdürdüğü için beceri dizinini kopyalamak da çalışır.

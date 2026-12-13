@@ -1,90 +1,77 @@
 # Como contribuir com o OpenCodeReview
 
-Obrigado pelo seu interesse em contribuir com o OpenCodeReview! Toda contribuição é importante, seja corrigir um erro de digitação, relatar um bug ou implementar uma nova funcionalidade.
+Este repositório é um fork pessoal de [alibaba/open-code-review](https://github.com/alibaba/open-code-review). O desenvolvimento, as issues e os pull requests acontecem aqui, em `oOSomnus/open-code-review`. O repositório da Alibaba é a origem upstream da qual este fork sincroniza; ele não é um destino de contribuição.
 
-[English Version](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語版](CONTRIBUTING.ja-JP.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | Português (Brasil)
+[English Version](../../CONTRIBUTING.md) | [简体中文版](CONTRIBUTING.zh-CN.md) | [日本語版](CONTRIBUTING.ja-JP.md) | [한국어](CONTRIBUTING.ko-KR.md) | [Русский](CONTRIBUTING.ru-RU.md) | [Türkçe](CONTRIBUTING.tr-TR.md) | [Tiếng Việt](CONTRIBUTING.vi-VN.md) | [Bahasa Indonesia](CONTRIBUTING.id-ID.md) | [Português (Brasil)](CONTRIBUTING.pt-BR.md)
+
+## Antes de começar
+
+O fork não é um espaço aberto para contribuições com uma equipe de mantenedores. O acesso de escrita é limitado às pessoas a quem o proprietário o concedeu, e o proprietário revisa e faz o merge das alterações. Se você não tem acesso mas quer relatar um problema ou sugerir uma alteração, use uma issue caso este repositório tenha issues habilitadas, ou entre em contato com o proprietário por um canal que vocês já compartilham. Não abra o relato no upstream: os mantenedores da Alibaba não acompanham os problemas deste fork.
+
+Ler, clonar ou baixar do repositório upstream não tem problema. Enviar branches, issues ou pull requests para lá não faz parte deste fluxo de trabalho.
 
 ## Código de conduta
 
-Ao participar deste projeto, você concorda em manter um ambiente respeitoso e inclusivo. Seja gentil e construtivo em todas as interações.
+A participação exige um ambiente respeitoso e livre de assédio. Critique o código, não as pessoas. Consulte [CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md).
 
-## Formas de contribuir
-
-Há muitas formas de contribuir além de escrever código:
-
-- **Relatar bugs**: encontrou algo quebrado? Abra uma issue com os passos para reproduzir o problema.
-- **Sugerir funcionalidades**: tem uma ideia de melhoria? Você pode iniciar uma conversa no [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions/categories/ideas) ou abrir uma issue de [Feature Request](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml).
-- **Melhorar a documentação**: corrija erros de digitação, deixe explicações mais claras ou adicione exemplos. Você também pode abrir uma [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml) para relatar problemas.
-- **Revisar pull requests**: ajude a revisar o código de outros contribuidores.
-- **Escrever código**: corrija bugs, adicione funcionalidades ou melhore o desempenho.
-
-## Primeiros passos
+## Configuração de desenvolvimento
 
 ### Pré-requisitos
 
 - [Go 1.26.10+](https://go.dev/dl/)
-- [Git](https://git-scm.com/)
-- [Make](https://www.gnu.org/software/make/)
+- [Git 2.41+](https://git-scm.com/)
+- [Make](https://www.gnu.org/software/make/) no Unix; no Windows, use os comandos `go` diretamente quando o Make não estiver disponível.
 
-### Configuração
+O site em `pages/` também precisa de Node.js 24 LTS e npm. A própria CLI não precisa de Node.js, a menos que você use o backend de modelo Pi opcional.
+
+### Obter o código-fonte
 
 ```bash
-# 1. Fork the repository on GitHub
-
-# 2. Clone your fork
-git clone https://github.com/<your-username>/open-code-review.git
+git clone https://github.com/oOSomnus/open-code-review.git
 cd open-code-review
-
-# 3. Add upstream remote (for syncing updates from the main repo)
-git remote add upstream https://github.com/alibaba/open-code-review.git
-
-# 4. Build the project
 make build
-
-# 5. Run tests
 make test
 ```
 
-Se tudo passar, você está pronto para contribuir.
+`make build` grava `dist/opencodereview` (`dist/opencodereview.exe` no Windows). O fork não publica pacotes npm, então não instale o pacote npm do upstream quando precisar testar seu checkout.
 
-> **Observação:** o remote `upstream` é somente leitura para contribuidores: ele serve para trazer as últimas alterações do repositório principal. Não é possível fazer push direto para o upstream. Todos os commits devem ser enviados para o seu fork (`origin`) e submetidos por meio de Pull Request.
+### Fins de linha
 
-### Finais de linha
-
-Este projeto exige finais de linha LF por meio do `.gitattributes`. Configure o Git para normalizar os finais de linha automaticamente:
+O repositório impõe fins de linha LF. Configure o Git para normalizar no commit:
 
 ```bash
 git config core.autocrlf input
 ```
 
-Isso garante que qualquer CRLF seja convertido em LF no commit, evitando problemas de final de linha no CI.
+Se uma alteração introduzir CRLF, execute `git add --renormalize .` e faça o commit do resultado.
 
-## Fluxo de desenvolvimento
+## Desenvolvimento diário
 
-### Branches
+### Criação de branches
 
-Crie uma branch de funcionalidade a partir da `main`:
+Comece toda alteração a partir da `main` do fork, não do upstream:
 
 ```bash
-git checkout main
-git pull upstream main
-git checkout -b feat/your-feature-name
+git fetch origin
+git switch -c feat/your-feature-name origin/main
 ```
 
-Use prefixos para indicar o tipo de alteração:
+Envie as branches de trabalho para `origin` e abra pull requests cuja base seja `oOSomnus/open-code-review:main`.
 
-| Prefixo     | Finalidade                                  |
-| ----------- | ------------------------------------------- |
-| `feat/`     | Nova funcionalidade                         |
-| `fix/`      | Correção de bug                             |
-| `docs/`     | Somente documentação                        |
-| `refactor/` | Refatoração de código (sem mudar o comportamento) |
-| `test/`     | Adição ou atualização de testes             |
-| `chore/`    | Alterações de build, CI ou ferramentas      |
+Os prefixos descrevem o tipo de alteração e são uma convenção, não um portão de CI:
+
+| Prefixo     | Finalidade                                |
+| ----------- | ----------------------------------------- |
+| `feat/`     | Nova funcionalidade                       |
+| `fix/`      | Correção de bug                           |
+| `docs/`     | Apenas documentação                       |
+| `refactor/` | Refatoração de código (sem mudança de comportamento) |
+| `test/`     | Adição ou atualização de testes           |
+| `chore/`    | Alterações de build, CI ou ferramentas    |
 
 ### Mensagens de commit
 
-Siga o formato [Conventional Commits](https://www.conventionalcommits.org/):
+Escreva as mensagens de commit em inglês. O formato [Conventional Commits](https://www.conventionalcommits.org/) é recomendado:
 
 ```
 <type>(<scope>): <short summary>
@@ -100,210 +87,153 @@ fix(llm): handle timeout errors in Anthropic API calls
 docs(README): update configuration examples
 ```
 
-O `PR Commit Policy` verifica o título do PR e a mensagem completa de cada commit,
-incluindo o corpo, sem diferenciar maiúsculas de minúsculas. Não inclua `[skip ci]`, `[ci skip]`, `[no ci]`,
-`[skip actions]`, `[actions skip]` nem uma linha `skip-checks: true` / `skip-checks:true`.
+O `PR Commit Policy` verifica o título do pull request e todas as mensagens de commit, incluindo o corpo. Não inclua `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]` nem uma linha `skip-checks: true`. Corrija uma falha editando o título ou reescrevendo os commits afetados; um commit limpo posterior não remove uma violação anterior. As descrições de pull request não são verificadas.
 
-Para corrigir falhas, edite o título do PR ou reescreva as mensagens de commit afetadas na sua
-branch de contribuição. Adicionar um novo commit limpo não remove as violações anteriores.
-As descrições de PR podem mencionar estas instruções e não são verificadas.
+### Verificação
+
+Execute as verificações que correspondem à alteração. Para código Go:
+
+```bash
+make check   # license headers, English-only sources, go mod tidy, gofmt, go vet
+make test    # unit tests with the race detector
+make build
+```
+
+`make coverage` impõe o limite de cobertura total de 90% usado pela CI. Para o site, a partir de `pages/`:
+
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```
+
+Alterações apenas de documentação não executam o job de CI do Go, porque `ci.yml` ignora caminhos Markdown. O GitHub ainda executa outros workflows quando os caminhos de gatilho correspondem, incluindo verificações de tradução e de links. Execute as verificações locais relevantes listadas abaixo antes de solicitar revisão.
 
 ### Cabeçalhos de licença
 
-Todo arquivo de código-fonte (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) deve incluir um cabeçalho de licença SPDX. Depois de criar arquivos novos, execute:
+Todo arquivo-fonte (`.go`, `.js`, `.mjs`, `.ts`, `.tsx`, `.kt`, `.kts`, `.sh`, `.py`, `.css`) precisa de um cabeçalho SPDX. Depois de criar arquivos, execute:
 
 ```bash
 make license-add
 ```
 
-Isso adiciona o cabeçalho exigido automaticamente. O CI rejeita PRs com cabeçalhos ausentes.
+### Estilo de código
 
-### Qualidade do código
+- `make check` formata e organiza no próprio local; não execute ferramentas de formatação separadas antes.
+- Os arquivos-fonte são escritos em inglês. `make english-check` rejeita letras não ASCII fora dos marcadores de isenção documentados.
+- Execute `go generate ./internal/llm` após alterar os presets de provedores em `internal/llm/providers.go`, e faça o commit dos dois arquivos gerados.
+- Comente apenas restrições que o código não consegue expressar. Não narre a alteração, não cite números de issues upstream e não deixe placeholders.
 
-Antes de enviar suas alterações, garanta que elas passam em todas as verificações:
+### Testes
+
+Adicione testes para mudanças de comportamento. Uma correção de bug precisa de um teste que falhe antes da correção e passe depois dela. Execute `make test` em vez de `go test` diretamente para que `LC_ALL=C` seja definido.
+
+## Mantendo o fork sincronizado com o upstream
+
+Estas etapas são operações de mantenedor. Elas leem do upstream e escrevem apenas neste fork.
+
+### Sincronização completa
 
 ```bash
-# Format, lint, and verify license headers
-make check
-
-# Run tests with race detection
-make test
-
-# Build successfully
-make build
+git status                     # start from a clean work tree
+git remote -v                  # origin must be oOSomnus/open-code-review
+git remote add upstream https://github.com/alibaba/open-code-review.git
 ```
 
-### Estrutura do projeto
+Execute a linha `git remote add` apenas quando não existir um remote `upstream`. Se existir um remote `upstream` mas ele apontar para outro lugar que não o repositório da Alibaba, pare e corrija-o deliberadamente; não sobrescreva remotes às cegas.
 
-```
-├── acp/                  # ACP adapter for the CLI
-├── bin/                  # NPM wrapper
-├── cmd/opencodereview/   # CLI entry point
-├── docs/                 # Localized README and CONTRIBUTING
-├── examples/             # CI/CD integration examples
-├── extensions/           # Editor extensions (VS Code and IDEA)
-├── imgs/                 # Logo, benchmark, and highlight images
-├── internal/
-│   ├── agent/            # Review agent logic
-│   ├── chatgptauth/      # ChatGPT OAuth and credential management
-│   ├── config/           # Configuration management
-│   ├── delegate/         # Delegation-mode review specs (no LLM)
-│   ├── diff/             # Git diff parsing
-│   ├── gitcmd/           # Bounded git subprocess runner
-│   ├── llm/              # LLM API client (Anthropic, Bedrock & OpenAI)
-│   ├── llmloop/          # Shared per-subtask tool-use loop
-│   ├── mcp/              # MCP server client and tool adapter
-│   ├── model/            # Data models
-│   ├── pathutil/         # Canonical paths and containment checks
-│   ├── release/          # Release asset URL naming checks
-│   ├── scan/             # Full-file code review (ocr scan)
-│   ├── session/          # Review session management
-│   ├── stdout/           # Swappable stdout writer
-│   ├── suggestdiff/      # Line-level diffs for suggestion rendering
-│   ├── telemetry/        # OpenTelemetry integration
-│   ├── tool/             # Built-in tools (file_read, code_search, etc.)
-│   └── viewer/           # WebUI session viewer
-├── npm/                  # Per-platform optional binary packages
-├── pages/                # Landing page
-├── plugins/              # Coding agent plugins
-├── scripts/              # Install, publish, and check scripts
-└── skills/               # Agent skill manifests
+```bash
+git fetch origin
+git fetch --no-tags upstream
+git switch -c chore/sync-upstream-YYYY-MM-DD origin/main
+git rev-parse upstream/main
+git log --oneline origin/main..upstream/main
 ```
 
-## Desenvolvimento com auxílio de IA
+Se `git merge-base --is-ancestor upstream/main HEAD` for bem-sucedido, o fork já contém a `main` do upstream; não abra um pull request vazio. Caso contrário, faça o merge e resolva os conflitos manualmente:
 
-Usar IA para ajudar no seu desenvolvimento é muito bem-vindo, e ficamos felizes se isso facilitar a sua contribuição. O que não podemos aceitar é código produzido por um modelo indo direto para um commit sem ser lido, sem que suas redundâncias ou erros tenham sido corrigidos. Contribuições assim atrasam a conversa de revisão e tornam mais difícil fazer um pull request avançar.
+```bash
+git merge --no-ff upstream/main
+```
 
-Se a IA participou da forma como você trabalhou, siga as regras abaixo.
+Mantenha o comportamento e os pontos de entrada específicos do fork, e aplique as correções do upstream que ainda se aplicam. Se o merge não puder ser resolvido com segurança, execute `git merge --abort` em vez de enviar um resultado parcial. Registre o commit upstream, as decisões sobre conflitos e a verificação no pull request.
 
-### Regras:
+Um pull request que contém commits de merge do upstream deve ser mesclado com sua ancestralidade intacta. Não o faça squash nem rebase, ou a próxima sincronização apresentará os mesmos commits upstream novamente. Se o repositório permitir apenas merges squash ou rebase, deixe o pull request de sincronização para o proprietário mesclar de uma forma que preserve a ancestralidade; não envie diretamente para a `main`.
 
-1. **Você deve informar, na sua issue ou no seu pull request inicial, que usou IA/LLM, além das ferramentas/modelos que usou.**
-2. Você deve entender cada linha de código escrita pela IA e saber o que a IA fez.
-3. Quando um revisor perguntar o motivo de uma alteração, você deve ser capaz de explicá-lo por conta própria, independentemente de ter sido você ou a IA quem escreveu. A substância das suas respostas às perguntas dos mantenedores e aos comentários de revisão deve vir do seu próprio entendimento: você pode usar IA/LLM apenas para traduzir ou polir a redação, não para gerar a resposta por você.
-4. O seu PR não deve conter ciclos repetidos como `AI generated -> fixed -> fixed -> fixed`. Isso pode indicar que você não revisou o código gerado pela IA, mas deixou a IA corrigir os problemas à medida que apareciam, repetidamente.
-5. Você deve revisar pessoalmente todo código, texto e outro conteúdo gerado por IA/LLM antes de pedir proativamente a revisão de qualquer membro.
-6. Você não deve atribuir commits a IA/LLM, inclusive por meio de trailers como "Assisted-by", "Co-developed-by" ou semelhantes.
-7. Não escreva mensagens de commit longas demais. Informações importantes devem ir na descrição do PR, e não em mensagens de commit que ficam recolhidas.
-8. Se você não quiser ou não puder cumprir tudo o que está acima, feche a sua issue ou o seu pull request.
+### Portando uma funcionalidade
 
-Obrigado!
+Use uma branch de tópico separada e faça cherry-pick dos commits que implementam a funcionalidade:
 
-## Contribuindo com a documentação
+```bash
+git switch -c feat/upstream-port origin/main
+git cherry-pick -x <upstream-commit>
+```
 
-A documentação é uma parte essencial do OpenCodeReview. Recebemos com prazer melhorias nos arquivos README, nos comentários do código, nos exemplos de configuração e em qualquer texto voltado ao usuário.
+Escolha commits na ordem de dependência e não adivinhe o pai principal de um commit de merge. Se você não conseguir identificar as dependências ou se uma alteração já está presente, pare e rastreie-a por `git log` e pelo diff do upstream primeiro. Mantenha a linha `-x` para que o commit de origem seja registrado. Resolva os conflitos como acima, usando `git cherry-pick --abort` quando um conflito não puder ser resolvido com segurança.
 
-### O que conta como contribuição de documentação
+Envie apenas a branch de tópico, e nunca o upstream ou suas tags:
 
-- Corrigir erros de digitação, erros gramaticais ou links quebrados
-- Deixar mais claras explicações confusas ou adicionar contexto que falta
-- Adicionar exemplos de uso para comandos ou opções de configuração
-- Atualizar conteúdo desatualizado (por exemplo, depois de uma mudança de funcionalidade)
-- Traduzir ou melhorar os arquivos README e os guias de contribuição localizados em `docs/i18n/`
+```bash
+git push --no-follow-tags -u origin HEAD
+```
 
-### Fluxo da documentação
+Não reescreva a `main` publicada do fork.
 
-1. Se você encontrar um problema, mas não pretende corrigi-lo, abra uma [Documentation Issue](https://github.com/alibaba/open-code-review/issues/new?template=docs_report.yml).
-2. Se quiser corrigi-lo, faça um fork do repositório, faça suas alterações e envie um PR com o prefixo de branch `docs/` (por exemplo, `docs/fix-config-example`).
-3. PRs apenas de documentação não exigem alterações em testes, mas confira se os comandos ou trechos de código incluídos estão corretos.
+## Documentação
 
-### Arquivos de documentação
+### Arquivos e traduções
 
-| Arquivo                           | Finalidade                                  |
-| --------------------------------- | ------------------------------------------- |
-| `README.md`                       | Documentação principal do projeto (inglês)  |
-| `docs/i18n/README.zh-CN.md`       | Tradução para chinês                        |
-| `docs/i18n/README.ja-JP.md`       | Tradução para japonês                       |
-| `docs/i18n/README.ko-KR.md`       | Tradução para coreano                       |
-| `docs/i18n/README.ru-RU.md`       | Tradução para russo                         |
-| `docs/i18n/README.tr-TR.md`       | Tradução para turco                         |
-| `docs/i18n/README.fr-FR.md`       | Tradução para francês                       |
-| `docs/i18n/README.vi-VN.md`       | Tradução para vietnamita                    |
-| `docs/i18n/README.id-ID.md`       | Tradução para indonésio                     |
-| `docs/i18n/README.pt-BR.md`       | Tradução para português do Brasil           |
-| `CONTRIBUTING.md`                 | Guia de contribuição (inglês)               |
-| `docs/i18n/CONTRIBUTING.zh-CN.md` | Guia de contribuição (chinês)               |
-| `docs/i18n/CONTRIBUTING.ja-JP.md` | Guia de contribuição (japonês)              |
-| `docs/i18n/CONTRIBUTING.ko-KR.md` | Guia de contribuição (coreano)              |
-| `docs/i18n/CONTRIBUTING.ru-RU.md` | Guia de contribuição (russo)                |
-| `docs/i18n/CONTRIBUTING.tr-TR.md` | Guia de contribuição (turco)                |
-| `docs/i18n/CONTRIBUTING.vi-VN.md` | Guia de contribuição (vietnamita)           |
-| `docs/i18n/CONTRIBUTING.id-ID.md` | Guia de contribuição (indonésio)            |
-| `docs/i18n/CONTRIBUTING.pt-BR.md` | Guia de contribuição (português do Brasil)  |
+| Grupo de arquivos | Finalidade |
+| --- | --- |
+| `README.md` e `docs/i18n/README.*.md` | Ponto de entrada curto e suas nove traduções |
+| `CONTRIBUTING.md` e `docs/i18n/CONTRIBUTING.*.md` | Este guia e suas oito traduções |
+| `pages/src/content/docs/<locale>/` | O site de documentação: inglês mais `zh`, `ja`, `ko`, `ru`, `tr`, `pt`; `vi` e `id` usam o inglês como fallback |
+| `pages/src/i18n/<locale>.ts` | Strings da interface do site, incluindo rótulos traduzidos |
+| `examples/`, `extensions/`, `plugins/`, `skills/`, `acp/` | Guias de integração que descrevem o comportamento entregue |
 
-## Enviando alterações
+Todas as traduções do README devem manter a mesma estrutura de títulos do `README.md`; a verificação bloqueante `readmes` compara o esboço de títulos. Mantenha blocos de código, comandos, caminhos e destinos de links idênticos entre os idiomas; traduza apenas a prosa. As páginas de documentação do site devem manter IDs de âncora em inglês com a sintaxe `{#id}` quando o texto do título for traduzido.
 
-### Abrindo uma issue
+### Quando atualizar a documentação
 
-Antes de trabalhar em uma alteração significativa, abra primeiro uma issue para discutir a abordagem. Isso evita trabalho duplicado e garante que a sua contribuição esteja alinhada com a direção do projeto.
+| Alteração | Atualizar |
+| --- | --- |
+| Fluxo de trabalho do fork, política de contribuição ou configuração do repositório | Este guia, suas oito traduções e a página `contributing` do site |
+| Instalação, caminho de primeira execução ou README raiz | `README.md`, suas nove traduções e as páginas do site afetadas em `pages/src/content/docs/` |
+| Comando da CLI, flag, chave de configuração ou saída | Os tópicos do site que o documentam (`cli-reference`, `configuration`, `quickstart`, `faq` e páginas de integração) e qualquer exemplo que o use |
+| Sincronização do upstream que toca links de distribuição ou suporte | Verifique cada URL: mantenha o link da Alibaba apenas onde ele significa origem upstream, releases upstream ou histórico upstream, e nunca como canal de instalação ou suporte deste fork |
 
-Ao relatar um bug, inclua:
+Os canais de distribuição do upstream continuam disponíveis. npm, Homebrew, os scripts de instalação do upstream, a Action reutilizável do upstream e as extensões de editor publicadas instalam o build da Alibaba, não este fork. Descreva-os como opções do upstream e não os apresente como forma de obter o binário do fork.
 
-1. A versão do OpenCodeReview (`ocr version`)
-2. O sistema operacional e a arquitetura
-3. Os passos para reproduzir
-4. O comportamento esperado e o comportamento real
-5. Logs ou mensagens de erro relevantes
+## Enviando um pull request
 
-### Processo de pull request
+1. Mantenha uma alteração lógica por pull request.
+2. Explique o que mudou e por quê, e atualize a descrição se o escopo mudar.
+3. Execute as verificações que cobrem a alteração.
+4. Vincule issues relacionadas quando existirem.
+5. Preencha o template de pull request, incluindo a divulgação de IA quando a IA ajudou no trabalho.
 
-1. **Mantenha os PRs focados**: uma alteração lógica por PR. Se você tiver várias alterações independentes, envie PRs separados.
-2. **Escreva testes**: adicione ou atualize testes para qualquer mudança de comportamento.
-3. **Atualize a documentação**: se a sua alteração afeta o comportamento visível ao usuário, atualize a documentação correspondente.
-4. **Assine o CLA**: todos os contribuidores devem assinar o Contributor License Agreement antes que o PR possa ser mesclado (veja abaixo).
-5. **Preencha o template de PR**: descreva o que a sua alteração faz e por quê.
-
-### Formato do título do PR
-
-Use o mesmo formato Conventional Commits das mensagens de commit:
+Use um título no mesmo formato Conventional Commits das mensagens de commit:
 
 ```
 feat(viewer): add session search
 ```
 
-### Processo de revisão
+O proprietário revisa os pull requests neste repositório. Não há prazo de revisão garantido, nem uma equipe separada de mantenedores para escalar.
 
-- Um mantenedor vai revisar o seu PR, normalmente em alguns dias úteis.
-- Podemos pedir alterações: isso é normal e colaborativo, não uma disputa.
-- Depois de aprovado, um mantenedor fará o merge do seu PR.
+## Desenvolvimento assistido por IA
 
-## Dicas para revisões de PR mais rápidas
+O uso de ferramentas de IA ou LLM é permitido. Saída de modelo não revisada não é. Se a IA participou, siga estas regras:
 
-Quer que o seu PR seja revisado e mesclado rapidamente? Estas práticas ajudam:
-
-- **Assine o CLA logo**: muitos contribuidores de primeira viagem ficam travados porque não veem o comentário do bot do CLA. Assine o Contributor License Agreement assim que o bot pedir; o seu PR não pode ser mesclado sem isso.
-- **Garanta que todas as verificações de CI passem**: PRs com verificações falhando não serão revisados. Execute `make test` e `make build` localmente antes do push para encontrar problemas cedo.
-- **Mantenha as alterações focadas e pequenas**: um PR que faz bem uma única coisa é muito mais fácil de revisar do que um que mistura alterações sem relação entre si. PRs menores são revisados mais rápido e têm menos chance de precisar de várias rodadas de revisão.
-- **Escreva uma descrição clara e precisa**: explique *o que* mudou e *por quê*. A descrição deve refletir o diff real; os revisores perdem a confiança quando os dois não batem. Se o escopo mudou durante o desenvolvimento, atualize a descrição antes de pedir revisão.
-- **Inclua testes para mudanças de comportamento**: funcionalidades novas ou correções de bugs sem testes levantam dúvidas. Os testes demonstram a correção e ajudam os revisores a entender o comportamento pretendido.
-- **Siga os padrões de código existentes**: acompanhe o estilo, as convenções de nomes e a arquitetura do código ao redor. A consistência reduz a carga cognitiva dos revisores e evita comentários de revisão apenas sobre estilo.
-- **Responda aos comentários rapidamente**: quando um revisor pedir alterações, trate-as logo para manter o ciclo de revisão curto. Se discordar, explique o seu raciocínio em vez de ignorar o comentário.
-
-## Contributor License Agreement (CLA)
-
-Exigimos que todos os contribuidores assinem o Alibaba Open Source Contributor License Agreement antes de podermos mesclar as suas contribuições. Isso garante que o projeto possa ser distribuído nos termos da sua licença.
-
-Quando você abrir o seu primeiro PR, um bot do CLA vai publicar um comentário com instruções. Basta seguir o link para assinar eletronicamente; leva só um minuto.
-
-## Contribuidores de primeira viagem
-
-É novo no projeto? Procure issues com as labels:
-
-- [`good first issue`](https://github.com/alibaba/open-code-review/labels/good%20first%20issue): tarefas pequenas e bem delimitadas, ideais para começar.
-- [`help wanted`](https://github.com/alibaba/open-code-review/labels/help%20wanted): issues em que a ajuda da comunidade é muito bem-vinda.
-
-Algumas boas áreas para começar:
-
-- Melhorar as mensagens de erro e a saída da CLI
-- Escrever testes para trechos de código ainda não testados
-- Melhorias na documentação
-
-## Comunidade
-
-- **Relatos de bugs**: [GitHub Issues](https://github.com/alibaba/open-code-review/issues)
-- **Sugestões de funcionalidades**: [GitHub Discussions (Ideas)](https://github.com/alibaba/open-code-review/discussions/categories/ideas) ou uma [issue de Feature Request](https://github.com/alibaba/open-code-review/issues/new?template=feature_request.yml)
-- **Dúvidas e ajuda**: se tiver qualquer dúvida sobre o uso do OpenCodeReview, fique à vontade para perguntar no [GitHub Discussions](https://github.com/alibaba/open-code-review/discussions)
+1. Divulgue na issue ou no pull request inicial que você usou IA/LLM, nomeando as ferramentas ou modelos utilizados.
+2. Entenda cada linha que o modelo escreveu e o que ela alterou.
+3. Revise todo código, texto e outro conteúdo gerado por IA antes de pedir revisão.
+4. Não envie ciclos repetidos de `AI generated -> fixed -> fixed -> fixed`; limpe o resultado primeiro.
+5. Responda você mesmo às perguntas do revisor. A IA pode traduzir ou polir o texto, mas a explicação deve ser sua.
+6. Não atribua commits à IA/LLM, inclusive por meio de `Assisted-by`, `Co-developed-by` ou trailers semelhantes.
+7. Mantenha as mensagens de commit curtas; coloque o contexto importante na descrição do pull request.
+8. Se você não conseguir seguir estas regras, não envie a alteração.
 
 ## Licença
 
-Ao contribuir com o OpenCodeReview, você concorda que as suas contribuições serão licenciadas sob a [Apache License 2.0](../../LICENSE).
+Ao contribuir, você concorda que suas contribuições são licenciadas sob a [Apache License 2.0](../../LICENSE).

@@ -23,7 +23,7 @@ export const zh: TranslationKeys = {
 
   // Hero
   'hero.title': 'AI 代码审查\n百万真实任务验证',
-  'hero.description': 'Open Code Review 将阿里巴巴经过实战检验的代码审查 Agent 引入您的工作流程。连接任意 LLM，数据完全私有，获得开发者真正采纳的审查意见。',
+  'hero.description': 'Open Code Review 的个人 fork。请从源码构建，连接受支持的模型，评审 Git 变更或整个文件。npm 包、Homebrew 配方和安装脚本属于 Alibaba 上游项目。',
   'hero.connectAgent': '接入 Agent',
   'hero.terminal': '终端',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const zh: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': '更多',
   'hero.allInstallOptions': '全部安装方式',
+  'hero.buildFromSource': '从源码构建此 fork',
+  'hero.upstreamInstallOptions': '上游安装选项',
+  'hero.upstreamInstallNote': '这些命令安装的是 Alibaba 上游构建，不是本 fork。',
 
   // Error boundary
   'error.pageLoadFailed': '页面加载失败。',
@@ -45,6 +48,7 @@ export const zh: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': '上游指标：Alibaba 使用情况、npm 下载量和基准结果描述的是上游项目，不代表本 fork。',
   'highlights.stat1Label': '内部活跃用户',
   'highlights.stat1Caption': '经阿里巴巴集团内部实战验证',
   'highlights.stat2Value': '150K+',
@@ -91,7 +95,7 @@ export const zh: TranslationKeys = {
   'benchmark.latest': '最新',
   'benchmark.bestScore': '最高 F1',
   'benchmark.title': '80+ 位资深工程师交叉验证',
-  'benchmark.subtitle': '一个真实世界的 CodeReview 基准测试，从 50 个热门开源仓库中精选，包含 200 个真实 Pull Request，覆盖 10 种编程语言、多样的问题类型和不同规模的变更集。',
+  'benchmark.subtitle': '上游项目的 AACR-Bench 原始结果，覆盖 10 种语言的 200 个真实 Pull Request。这些数字描述上游构建，不代表本 fork。',
   'benchmark.colRank': '排名(F1)',
   'benchmark.colModel': '模型',
   'benchmark.colSource': '来源',
@@ -103,7 +107,7 @@ export const zh: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': '联系我们',
+  'footer.contact': 'Fork 维护者',
   'footer.copyright': '© 2026 版权所有。保留所有权利。',
 
   // Docs Page
@@ -301,6 +305,7 @@ export const zh: TranslationKeys = {
 
   // Blog
   'blog.title': '博客',
+  'blog.upstreamNote': '这些文章由上游 Open Code Review 项目发布，保留在此作为历史资料。',
   'blog.allTags': '全部',
   'blog.backToList': '← 返回博客',
   'blog.toc': '目录',

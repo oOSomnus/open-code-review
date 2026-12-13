@@ -8,6 +8,8 @@ sidebar:
 맡고, 실제 코드 리뷰는 호스트 Agent가 자신의 LLM으로 수행합니다. OCR 쪽에는 LLM
 엔드포인트가 필요 없습니다.
 
+> 원격 설치 명령과 배포물은 업스트림 Alibaba 프로젝트의 것입니다. 이 포크를 사용할 때는 소스에서 `ocr`를 빌드하고 `dist/opencodereview`를 `PATH`에 두세요. 이 저장소의 플러그인과 스킬 파일은 그대로 사용할 수 있습니다.
+
 ## 언제 쓰나 {#when-to-use-delegation-mode}
 
 위임 모드는 구독형 AI 코딩 Agent를 염두에 두고 만들었습니다. Claude Code, Codex,

@@ -75,8 +75,15 @@ ocr review --commit HEAD | gh issue comment 123 --body-file -
 | `ocr config unset custom_providers.<name>` | —                                                    | Remove um provedor personalizado (limpa `provider`/`model` ativos se ele estava ativo). |
 | `ocr config provider`                      | —                                                    | TUI interativa de configuração do provedor.                                   |
 | `ocr config model`                         | —                                                    | TUI interativa de seleção do modelo.                                          |
+| `ocr tui`                                  | —                                                    | Abre o workbench interativo (também aberto pelo `ocr` sem argumentos em um terminal). |
 | `ocr llm test`                             | —                                                    | Envia uma pequena requisição de chat para verificar o endpoint configurado.   |
 | `ocr llm providers`                        | —                                                    | Lista todos os provedores de LLM embutidos.                                   |
+| `ocr pi install`                           | —                                                    | Instala o SDK Pi fixado (requer Node.js e npm).                               |
+| `ocr pi providers`                         | —                                                    | Lista todos os provedores expostos pelo SDK Pi instalado.                     |
+| `ocr pi models <provider>`                 | —                                                    | Lista os modelos de chat de um provedor Pi.                                   |
+| `ocr pi login <provider>`                  | —                                                    | Faz login com OAuth ou salva uma chave de API com `--api-key`.                |
+| `ocr pi logout <provider>`                 | —                                                    | Remove a credencial armazenada de um provedor.                                |
+| `ocr pi status <provider>`                 | —                                                    | Informa se a credencial de um provedor está pronta.                           |
 | `ocr session list`                         | `ocr sessions list`, `ocr session ls`                | Lista as sessões de revisão salvas.                                           |
 | `ocr session show <id>`                    | `ocr sessions show <id>`                             | Inspeciona uma sessão e os checkpoints por arquivo dela.                      |
 | `ocr session comments <id>`                | `ocr sessions comments <id>`                         | Mostra os comentários de revisão registrados em uma sessão.                   |
@@ -744,6 +751,54 @@ provider` ou não interativa com `ocr config set provider <name>`.
 | Flag     | Padrão  | Descrição                                                                            |
 | -------- | ------- | ------------------------------------------------------------------------------------ |
 | `--json` | `false` | Emite os metadados dos provedores e os catálogos de modelos como um array JSON, em vez da tabela. |
+
+## `ocr tui` {#ocr-tui}
+
+```text
+ocr tui
+```
+
+Abre um workbench interativo para revisão, varredura, sessões, relatórios e configuração de provedores em uma única tela. O mesmo workbench abre quando o `ocr` roda sem argumentos e sem flags e tanto stdin quanto stdout são terminais; fluxos redirecionados mantêm o comportamento antigo e imprimem a ajuda. `TERM=dumb` o desativa.
+
+Na tela inicial, as setas para cima e para baixo movem, Enter abre, Ctrl+K pesquisa operações e `q` encerra. As entradas são Review changes, Scan files, Sessions, Reports, Providers & models, Other tools e Search operations.
+
+O workbench executa as mesmas operações do OCR que os subcomandos explícitos. Scripts devem continuar chamando `ocr review`, `ocr scan` e os outros subcomandos; o `ocr` sem argumentos não é um ponto de entrada para scripts. O `ocr tui` explícito sai com código diferente de zero e a mensagem `tui requires an interactive terminal` quando stdin ou stdout está redirecionado.
+
+## `ocr pi` {#ocr-pi}
+
+Encaminha uma execução pelo catálogo de provedores do [Pi](https://pi.dev), incluindo OAuth de assinatura. O Pi é opcional e não vem incluído no OCR; instale o SDK fixado uma vez com Node.js >= 22.19.0 e npm:
+
+```bash
+ocr pi install
+```
+
+```text
+ocr pi install                  Install or repair the pinned Pi SDK
+ocr pi providers [--json]       Every provider the installed SDK exposes
+ocr pi models <provider>        Chat models for one provider
+ocr pi login <provider>         OAuth sign-in (or --api-key for a key)
+ocr pi logout <provider>        Remove one provider's credential
+ocr pi status <provider>        Credential readiness, as JSON
+```
+
+Selecione um provedor com o prefixo `pi:` e qualquer ID de modelo de
+`ocr pi models`:
+
+```bash
+ocr config set provider pi:anthropic
+ocr config set model claude-sonnet-5
+```
+
+A mesma seleção funciona por execução com `--provider pi:<provider> --model
+<model>`. O Pi lê o próprio armazenamento de credenciais e as variáveis de
+ambiente do provedor, então o mesmo provedor pode se autenticar com uma chave de
+API ou uma assinatura. O `ocr pi logout` remove um provedor sem tocar nos
+outros.
+
+O `ocr pi install` verifica o SDK baixado antes de usá-lo e informa um
+diretório de instalação danificado em vez de substituí-lo silenciosamente. Erros de uma
+revisão apontam para o comando que os corrige: `ocr pi install`, `ocr pi login`
+ou `ocr pi models`.
 
 ## `ocr viewer` {#ocr-viewer}
 

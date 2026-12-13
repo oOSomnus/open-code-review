@@ -9,6 +9,8 @@ traz dois pipelines prontos para você copiar e configurar: um para o
 GitHub Actions e outro para o GitLab CI. Os dois são invólucros finos em torno do
 comando principal documentado na [Referência da CLI](../cli-reference/#json).
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## Como funciona a integração com CI/CD {#how-ci-cd-integration-works}
 
 Todas as receitas desta página seguem o mesmo padrão; as seções de GitHub

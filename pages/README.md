@@ -1,6 +1,8 @@
 # OpenCodeReview Landing Page (`pages/`)
 
-This directory contains the OpenCodeReview landing page, built with TypeScript, React, Webpack, and Tailwind CSS.
+This directory contains the site for the personal fork at `oOSomnus/open-code-review`, built with TypeScript, React, Webpack, and Tailwind CSS.
+
+The build here is for local development and preview. The public deployment workflow is limited to the upstream Alibaba repository; this fork does not publish the site.
 
 ## Getting Started
 

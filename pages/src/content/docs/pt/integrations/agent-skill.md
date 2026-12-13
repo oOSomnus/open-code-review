@@ -8,6 +8,8 @@ Registre o OCR como uma skill invocável para que um framework de agentes possa 
 com as flags certas e o fluxo de verificação dos apontamentos, sem que
 você precise reconstruir nada disso no lado de quem chama.
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## O que vem no repositório {#what-ships-in-the-repo}
 
 O repositório inclui um manifesto SKILL em

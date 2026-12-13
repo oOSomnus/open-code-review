@@ -23,7 +23,7 @@ export const ru: TranslationKeys = {
 
   // Hero
   'hero.title': 'Код-ревью с ИИ,\nпроверенное на миллионах реальных задач',
-  'hero.description': 'Open Code Review разработали в Alibaba и проверили на реальных проектах компании. Он встраивается в привычный процесс разработки и работает с выбранной вами LLM. Вы сами решаете, куда передаются данные. Замечания агента разработчики действительно учитывают.',
+  'hero.description': 'Личный форк Open Code Review. Соберите его из исходников, подключите поддерживаемую модель и проверяйте изменения Git или целые файлы. Пакет npm, формула Homebrew и установочные скрипты принадлежат проекту Alibaba.',
   'hero.connectAgent': 'Добавить в агент',
   'hero.terminal': 'Терминал',
   'hero.installNpm': 'npm',
@@ -33,6 +33,9 @@ export const ru: TranslationKeys = {
   'hero.installWindows': 'Windows',
   'hero.installMore': 'Ещё',
   'hero.allInstallOptions': 'Все способы установки',
+  'hero.buildFromSource': 'Собрать этот форк из исходников',
+  'hero.upstreamInstallOptions': 'Варианты установки upstream',
+  'hero.upstreamInstallNote': 'Эти команды устанавливают upstream-сборку Alibaba, а не этот форк.',
 
   // Error boundary
   'error.pageLoadFailed': 'Не удалось загрузить страницу.',
@@ -45,6 +48,7 @@ export const ru: TranslationKeys = {
 
   // Highlights
   'highlights.stat1Value': '20K+',
+  'highlights.upstreamNote': 'Метрики upstream: использование в Alibaba, загрузки npm и результаты бенчмарка описывают upstream-проект, а не этот форк.',
   'highlights.stat1Label': 'ВНУТРЕННИЕ АКТИВНЫЕ ПОЛЬЗОВАТЕЛИ',
   'highlights.stat1Caption': 'в Alibaba Group',
   'highlights.stat2Value': '150K+',
@@ -89,7 +93,7 @@ export const ru: TranslationKeys = {
   'benchmark.latest': 'Последняя',
   'benchmark.bestScore': 'Лучший F1',
   'benchmark.title': 'Бенчмарк проверили более 80 ведущих инженеров',
-  'benchmark.subtitle': 'В основе бенчмарка лежат 200 реальных пул-реквестов из 50 популярных open-source-проектов. Они охватывают 10 языков программирования, разные категории проблем и изменения разного масштаба.',
+  'benchmark.subtitle': 'Исходные результаты AACR-Bench проекта upstream: 200 реальных пул-реквестов на 10 языках. Эти числа описывают upstream-сборку, а не этот форк.',
   'benchmark.colRank': 'МЕСТО (F1)',
   'benchmark.colModel': 'МОДЕЛЬ',
   'benchmark.colSource': 'ИСТОЧНИК',
@@ -101,7 +105,7 @@ export const ru: TranslationKeys = {
 
   // Footer
   'footer.brand': 'Open Code Review',
-  'footer.contact': 'Связаться с нами',
+  'footer.contact': 'Сопровождающий форка',
   'footer.copyright': '© 2026. Все права защищены.',
 
   // Docs Page
@@ -299,6 +303,7 @@ export const ru: TranslationKeys = {
 
   // Blog
   'blog.title': 'Блог',
+  'blog.upstreamNote': 'Эти статьи опубликованы upstream-проектом Open Code Review и сохранены здесь как история.',
   'blog.allTags': 'Все',
   'blog.backToList': '← Назад к блогу',
   'blog.toc': 'СОДЕРЖАНИЕ',

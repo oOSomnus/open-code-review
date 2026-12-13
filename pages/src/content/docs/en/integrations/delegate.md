@@ -8,6 +8,8 @@ OCR handles deterministic engineering (file selection, rule resolution)
 while the host agent performs the actual code review using its own LLM
 capabilities. No LLM endpoint is required on the OCR side.
 
+> Delegation mode requires only the `ocr` binary. Build it from this checkout with `make build` and make `dist/opencodereview` available as `ocr`; the published npm package is the upstream build.
+
 ## When to use delegation mode
 
 Delegation mode is designed for subscription-based AI coding agents —

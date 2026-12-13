@@ -6,6 +6,8 @@ sidebar:
 
 OCR'yi çağrılabilir bir beceri olarak kaydedin. Böylece ajan çatısı, doğru seçenekler ve bulgu doğrulama iş akışıyla OCR'yi çağırabilir; bunları çağıran tarafta yeniden tanımlamanız gerekmez.
 
+> Uzak kurulum komutları ve yayımlanan paketler upstream Alibaba projesine aittir. Bu çatal için `ocr`'yi kaynaktan derleyin ve `dist/opencodereview` dosyasını `PATH` içine koyun; bu depodaki eklenti ve skill dosyaları doğrudan kullanılabilir.
+
 ## Depoda neler var? {#what-ships-in-the-repo}
 
 Depo, [`skills/open-code-review/SKILL.md`](https://github.com/alibaba/open-code-review/blob/main/skills/open-code-review/SKILL.md) konumunda bir SKILL bildirimi içerir. OCR'yi çağırma, bulguları doğrulama, belirsizliği raporlama ve istek üzerine düzeltme adımlarını tanımlar. Beceri dizini GitHub PR inceleme yardımcısını da içerir; yalnızca SKILL.md dosyasını değil, dizinin tamamını yükleyin.

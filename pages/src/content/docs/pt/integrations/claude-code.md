@@ -9,6 +9,8 @@ Instale o comando incluído no repositório para que o OCR rode de ponta a ponta
 o diff, classifica os apontamentos e aplica automaticamente as correções
 dos que valem a pena adotar.
 
+> Os comandos remotos de instalação e os pacotes publicados pertencem ao projeto upstream Alibaba. Para este fork, compile `ocr` a partir do código-fonte e coloque `dist/opencodereview` no `PATH`; os arquivos de plugin e skill deste repositório podem ser usados diretamente.
+
 ## O que vem no repositório {#what-ships-in-the-repo}
 
 O repositório inclui um plugin do Claude Code em

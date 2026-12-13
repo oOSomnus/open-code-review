@@ -156,6 +156,9 @@ const BlogPage: React.FC = () => {
             <h1 style={{ fontSize: 28, fontWeight: 700, color: '#FFFFFF', margin: '0 0 16px 0', lineHeight: '36px', fontFamily }}>
               {docMeta.title}
             </h1>
+            <p style={{ margin: '0 0 16px 0', fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+              {t('blog.upstreamNote')}
+            </p>
 
             {/* Metadata */}
             <div className="blog-detail-meta">
@@ -285,6 +288,10 @@ const BlogPage: React.FC = () => {
             />
           )}
         </div>
+
+        <p style={{ margin: '0 0 24px 0', fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>
+          {t('blog.upstreamNote')}
+        </p>
 
         {/* Tag filters */}
         {allTags.length > 0 && (

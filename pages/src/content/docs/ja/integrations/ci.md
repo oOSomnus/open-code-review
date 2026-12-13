@@ -7,6 +7,8 @@ sidebar:
 すべての Pull Request または Merge Request で OCR を実行します。上流リポジトリは、コピーして設定するだけのすぐ使える 2 つのパイプラインを提供しています——1 つは GitHub Actions、もう 1 つは GitLab CI です。どちらも
 [CLI リファレンス](../cli-reference/#json)に記載されている中核コマンドの薄いラッパーです。
 
+> リモートのインストールコマンドと配布物は上流の Alibaba プロジェクトのものです。この fork を使うときは `ocr` をソースからビルドし、`dist/opencodereview` を `PATH` に置いてください。このリポジトリ内のプラグインとスキルはそのまま使えます。
+
 ## CI/CD 統合の仕組み
 
 本ページの各レシピは同じパターンに従います——以下の GitHub Actions と GitLab CI のセクションは、その具体的な実装に過ぎません。
