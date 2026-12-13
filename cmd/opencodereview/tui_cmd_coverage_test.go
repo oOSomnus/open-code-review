@@ -360,6 +360,9 @@ func TestWorkbenchConfigSetErrors(t *testing.T) {
 }
 
 func TestWorkbenchSessionKeysAndFocus(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a POSIX shell script")
+	}
 	m := testWorkbench(t)
 	m.page = wbPageSessions
 	m.sessions.items = []session.Summary{{SessionID: "s1", ReviewMode: "workspace"}, {SessionID: "s2", ReviewMode: "workspace"}}
