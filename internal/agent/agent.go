@@ -178,6 +178,7 @@ type RuntimeConfig struct {
 	EndpointHost string        // endpoint host[:port] only, credential- and path-free
 	Language     string        // configured review output language
 	Timeout      time.Duration // per-request timeout (0 means client default)
+	ModelEffort  string        // reasoning effort sent to the model ("" = provider default)
 }
 
 // Agent orchestrates the AI-powered code review. LLM tool-use loop / memory
@@ -1129,7 +1130,7 @@ func (a *Agent) ruleConfigSHA256() string {
 // interchangeable when auditing why one stopped short.
 func (a *Agent) runtimeConfigSHA256() string {
 	r := a.args.RuntimeConfig
-	return hashFields(
+	fields := []string{
 		"protocol", r.Protocol,
 		"model", a.args.Model,
 		"host", r.EndpointHost,
@@ -1137,7 +1138,13 @@ func (a *Agent) runtimeConfigSHA256() string {
 		"timeout", r.Timeout.String(),
 		"concurrency", strconv.Itoa(a.args.MaxConcurrency),
 		"max_tokens_budget", strconv.FormatInt(a.args.MaxTokensBudget, 10),
-	)
+	}
+	// Only an explicit effort changes the identity: leaving it out keeps the
+	// digest of every run made before this setting existed.
+	if r.ModelEffort != "" {
+		fields = append(fields, "model_effort", r.ModelEffort)
+	}
+	return hashFields(fields...)
 }
 
 // hashFields folds a sequence of string fields into one SHA-256 digest, writing an

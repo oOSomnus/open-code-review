@@ -104,20 +104,29 @@ func TestSetConfigPiCollisionKeepsTheCustomProvider(t *testing.T) {
 	}
 }
 
-func TestRunConfigModelPointsAtPiModels(t *testing.T) {
+// runConfigModel must go through the Pi catalog picker instead of the native
+// model list, and a catalog failure must leave the saved selection untouched.
+func TestRunConfigModelPiCatalogFailureKeepsConfig(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("OCR_HOME", home)
-	if err := os.WriteFile(filepath.Join(home, "config.json"), []byte(`{"provider":"pi:openai"}`), 0o600); err != nil {
+	configPath := filepath.Join(home, "config.json")
+	original := []byte(`{"provider":"pi:openai","model":"gpt-5.4"}`)
+	if err := os.WriteFile(configPath, original, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	err := runConfigModel()
 	if err == nil {
-		t.Fatal("runConfigModel must not open the native model picker for a Pi provider")
+		t.Fatal("expected the missing Pi bridge to fail the catalog request")
 	}
-	for _, want := range []string{"ocr pi models openai", "ocr config set model"} {
-		if !strings.Contains(err.Error(), want) {
-			t.Errorf("error %q missing %q", err, want)
-		}
+	if !strings.Contains(err.Error(), "Pi bridge") {
+		t.Errorf("error %q does not mention the missing bridge", err)
+	}
+	after, readErr := os.ReadFile(configPath)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
+	if string(after) != string(original) {
+		t.Errorf("config changed after a failed catalog load:\n%s", after)
 	}
 }
 

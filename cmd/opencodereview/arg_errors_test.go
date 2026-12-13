@@ -245,6 +245,8 @@ func TestValidInvocationsStillResolve(t *testing.T) {
 		{"minimum 1 with 3", minimumArgs(1), []string{"a", "b", "c"}},
 		{"maximum 1 with 0", maximumArgs(1), nil},
 		{"maximum 1 with 1", maximumArgs(1), []string{"a"}},
+		{"range 2-3 with 2", rangeArgs(2, 3), []string{"a", "b"}},
+		{"range 2-3 with 3", rangeArgs(2, 3), []string{"a", "b", "c"}},
 	}
 
 	cmd := &cobra.Command{Use: "demo <x>"}

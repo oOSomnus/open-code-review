@@ -25,6 +25,7 @@ type ResolvedEndpoint struct {
 	URL          string
 	Token        string
 	Model        string
+	ModelEffort  string // reasoning effort for this endpoint, "" means provider default
 	Provider     string
 	Protocol     string            // canonical protocol name (see protocol.go); resolver normalizes aliases
 	AuthHeader   string            // Anthropic auth header: "x-api-key" or "authorization"
@@ -84,9 +85,10 @@ const (
 
 // ResolveOptions controls per-run endpoint resolution overrides.
 type ResolveOptions struct {
-	Provider string
-	Model    string
-	Context  context.Context
+	Provider    string
+	Model       string
+	ModelEffort string
+	Context     context.Context
 }
 
 // ResolveEndpoint resolves an endpoint without per-run overrides.
@@ -106,6 +108,13 @@ func ResolveEndpointWithModelOverride(configPath, modelOverride string) (Resolve
 func ResolveEndpointWithOptions(configPath string, opts ResolveOptions) (ResolvedEndpoint, error) {
 	opts.Provider = strings.TrimSpace(opts.Provider)
 	opts.Model = strings.TrimSpace(opts.Model)
+	if opts.ModelEffort != "" {
+		// Validate the flag before any strategy may run a credential command:
+		// a typo must not prompt for a password that is then discarded.
+		if _, err := ParseModelEffort(opts.ModelEffort); err != nil {
+			return ResolvedEndpoint{}, err
+		}
+	}
 
 	// The global env overrides are parsed before any strategy runs, even though
 	// they are applied to the endpoint afterwards. Parsing them inside
@@ -133,7 +142,7 @@ func ResolveEndpointWithOptions(configPath string, opts ResolveOptions) (Resolve
 					return ResolvedEndpoint{}, piModelRequiredError(pibridge.ProviderPrefix + piID)
 				}
 				ep = ResolvedEndpoint{Provider: opts.Provider, Protocol: pibridge.Protocol, Model: opts.Model}
-				return finalizeResolvedEndpoint("Pi", ep, env), nil
+				return finalizeEndpoint("Pi", ep, env, opts.ModelEffort)
 			}
 			section := "custom_providers"
 			if _, isPreset := LookupProvider(opts.Provider); isPreset {
@@ -141,7 +150,7 @@ func ResolveEndpointWithOptions(configPath string, opts ResolveOptions) (Resolve
 			}
 			return ResolvedEndpoint{}, fmt.Errorf("resolve OCR config file: provider %q is not configured in %s section because the config file does not exist", opts.Provider, section)
 		}
-		return finalizeResolvedEndpoint("OCR config file", ep, env), nil
+		return finalizeEndpoint("OCR config file", ep, env, opts.ModelEffort)
 	}
 
 	strategies := []struct {
@@ -164,7 +173,7 @@ func ResolveEndpointWithOptions(configPath string, opts ResolveOptions) (Resolve
 		// provider configuration, so it too is complete with only a model.
 		complete := ep.Model != "" && (ep.AmbientAuth || ep.Protocol == pibridge.Protocol || (ep.URL != "" && ep.Token != ""))
 		if ok && complete {
-			return finalizeResolvedEndpoint(strategy.name, ep, env), nil
+			return finalizeEndpoint(strategy.name, ep, env, opts.ModelEffort)
 		}
 	}
 
@@ -202,11 +211,7 @@ func finalizeResolvedEndpoint(source string, ep ResolvedEndpoint, env envOverrid
 	if ep.Source == "" {
 		ep.Source = source
 	}
-	// Pi model ids are opaque: a trailing "[1m]" is part of the id, not a
-	// terminal escape the OCR shell cleanup failed to remove.
-	if !ep.ChatGPTPlan && ep.Protocol != pibridge.Protocol {
-		ep.Model = stripModelSuffix(ep.Model)
-	}
+	ep.Model = resolvedModelID(ep)
 	if env.hasTimeout {
 		ep.Timeout = env.timeout
 	}
@@ -220,6 +225,50 @@ func finalizeResolvedEndpoint(source string, ep ResolvedEndpoint, env envOverrid
 		}
 	}
 	return ep
+}
+
+// finalizeEndpoint applies the source label, global env overrides and the
+// model-effort precedence (explicit flag, then the saved value, then nothing).
+func finalizeEndpoint(source string, ep ResolvedEndpoint, env envOverrides, modelEffort string) (ResolvedEndpoint, error) {
+	ep = finalizeResolvedEndpoint(source, ep, env)
+	return applyModelEffort(ep, modelEffort)
+}
+
+// applyModelEffort resolves and validates the effort for an endpoint. An empty
+// override keeps the saved preference already attached by the config strategy;
+// an explicit "default" clears it.
+func applyModelEffort(ep ResolvedEndpoint, override string) (ResolvedEndpoint, error) {
+	value := override
+	if value == "" {
+		value = ep.ModelEffort
+	}
+	if value == "" {
+		ep.ModelEffort = ""
+		return ep, nil
+	}
+	normalized, err := ParseModelEffort(value)
+	if err != nil {
+		return ResolvedEndpoint{}, fmt.Errorf("model effort for provider %q model %q: %w", ep.Provider, ep.Model, err)
+	}
+	if normalized == "" {
+		ep.ModelEffort = ""
+		return ep, nil
+	}
+	if err := ValidateModelEffortForProtocol(ep.Protocol, normalized); err != nil {
+		return ResolvedEndpoint{}, fmt.Errorf("model effort for provider %q model %q: %w", ep.Provider, ep.Model, err)
+	}
+	ep.ModelEffort = normalized
+	return ep, nil
+}
+
+// resolvedModelID is the model identifier a provider actually receives. Pi and
+// ChatGPT ids are opaque and keep a trailing suffix; every other model has the
+// terminal-shell suffix stripped.
+func resolvedModelID(ep ResolvedEndpoint) string {
+	if ep.ChatGPTPlan || ep.Protocol == pibridge.Protocol {
+		return ep.Model
+	}
+	return stripModelSuffix(ep.Model)
 }
 
 // parseTimeoutEnv reads and validates the OCR_LLM_TIMEOUT environment variable.
@@ -389,6 +438,7 @@ type configFile struct {
 	Providers       map[string]providerEntryConfig `json:"providers,omitempty"`
 	CustomProviders map[string]providerEntryConfig `json:"custom_providers,omitempty"`
 	Llm             llmFileConfig                  `json:"llm,omitempty"`
+	ModelEfforts    map[string]map[string]string   `json:"model_efforts,omitempty"`
 }
 
 // tryOCRConfig reads the OCR config file.
@@ -412,11 +462,39 @@ func tryOCRConfig(path string, opts ResolveOptions) (ResolvedEndpoint, bool, err
 		}
 		cfg.Provider = opts.Provider
 	}
+	var ep ResolvedEndpoint
+	var ok bool
 	if cfg.Provider != "" {
-		return tryConfiguredProvider(cfg, opts.Model, opts.Context)
+		ep, ok, err = tryConfiguredProvider(cfg, opts.Model, opts.Context)
+	} else {
+		ep, ok, err = tryLegacyLlmConfig(cfg, opts.Model)
 	}
+	if err != nil || !ok {
+		return ep, ok, err
+	}
+	if opts.ModelEffort == "" {
+		if raw, found := savedModelEffort(cfg.ModelEfforts, ep); found {
+			ep.ModelEffort = raw
+		}
+	}
+	return ep, true, nil
+}
 
-	return tryLegacyLlmConfig(cfg, opts.Model)
+// savedModelEffort looks up the preference for the resolved provider and model.
+// A legacy llm block has no provider name, so it cannot match a saved pair.
+func savedModelEffort(efforts map[string]map[string]string, ep ResolvedEndpoint) (string, bool) {
+	if ep.Provider == "" || len(efforts) == 0 {
+		return "", false
+	}
+	models, ok := efforts[ep.Provider]
+	if !ok {
+		return "", false
+	}
+	raw, ok := models[ModelEffortKey(ep.Provider, ep.Protocol, ep.Model)]
+	if !ok || strings.TrimSpace(raw) == "" {
+		return "", false
+	}
+	return raw, true
 }
 
 // tryConfiguredProvider dispatches the configured provider to Pi or to the

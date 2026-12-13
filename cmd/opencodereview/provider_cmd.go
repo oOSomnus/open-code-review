@@ -4,7 +4,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -152,7 +154,7 @@ func applyManualConfig(configPath string, cfg *Config, result providerTUIResult)
 	fmt.Printf("Model: %s\n", result.model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -238,7 +240,7 @@ func applyCustomProviderConfig(configPath string, cfg *Config, result providerTU
 	fmt.Printf("Model: %s\n", model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Provider configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -333,7 +335,7 @@ func applyOfficialProviderConfig(configPath string, cfg *Config, result provider
 	fmt.Printf("Model: %s\n", model)
 
 	fmt.Println("\nTesting connection...")
-	if err := runLLMTestPath(configPath); err != nil {
+	if err := runLLMTestPath(context.Background(), configPath, llm.ResolveOptions{}, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "Connection test failed: %v\n", err)
 		fmt.Fprintln(os.Stderr, "Provider configuration has been saved. Fix the issue and run 'ocr llm test' to re-verify.")
 		return nil
@@ -358,8 +360,7 @@ func runConfigModel() error {
 		return fmt.Errorf("no provider configured. Run 'ocr config provider' first")
 	}
 	if isPiProviderSelection(cfg, cfg.Provider) {
-		id, _, _ := pibridge.ProviderID(cfg.Provider)
-		return fmt.Errorf("provider %q is a Pi provider; list its models with 'ocr pi models %s' and select one with 'ocr config set model <id>'", cfg.Provider, id)
+		return runPiConfigModel(cfg, configPath)
 	}
 
 	currentModel := ""
@@ -449,6 +450,9 @@ func runConfigModel() error {
 	return nil
 }
 
+// saveConfig replaces the configuration atomically. The completed file is
+// renamed into place, so a failed write leaves the previous bytes intact
+// instead of the empty file os.WriteFile's truncation would leave behind.
 func saveConfig(path string, cfg *Config) error {
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -458,14 +462,32 @@ func saveConfig(path string, cfg *Config) error {
 	if err != nil {
 		return fmt.Errorf("marshal config: %w", err)
 	}
-	// WriteFile applies 0o600 only when creating the file; existing files keep
-	// their prior permissions. Tighten an existing config before writing any
-	// credential material; a missing file will be created as 0600 below.
-	if err := os.Chmod(path, 0o600); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("chmod config: %w", err)
+	commitPath, err := resolveOutputCommitPath(path)
+	if err != nil {
+		return err
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
-		return fmt.Errorf("write config: %w", err)
+	tmp, err := os.CreateTemp(filepath.Dir(commitPath), "."+filepath.Base(commitPath)+".tmp-*")
+	if err != nil {
+		return fmt.Errorf("create config temp: %w", err)
+	}
+	tmpPath := tmp.Name()
+	fail := func(cause error) error {
+		return errors.Join(cause, cleanupOutputTemp(tmp, tmpPath))
+	}
+	if err := tmp.Chmod(0o600); err != nil {
+		return fail(fmt.Errorf("chmod config temp: %w", err))
+	}
+	if _, err := tmp.Write(data); err != nil {
+		return fail(fmt.Errorf("write config: %w", err))
+	}
+	if err := tmp.Sync(); err != nil {
+		return fail(fmt.Errorf("sync config: %w", err))
+	}
+	if err := tmp.Close(); err != nil {
+		return fail(fmt.Errorf("close config: %w", err))
+	}
+	if err := os.Rename(tmpPath, commitPath); err != nil {
+		return fail(fmt.Errorf("replace config %s: %w", commitPath, err))
 	}
 	return nil
 }

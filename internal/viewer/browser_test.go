@@ -57,6 +57,41 @@ func TestBrowserCandidates(t *testing.T) {
 	}
 }
 
+func TestFileURLForOS(t *testing.T) {
+	tests := []struct {
+		name    string
+		slash   string
+		goos    string
+		want    string
+		wantErr bool
+	}{
+		{"windows drive", "//?/C:/a b#%.html", "windows", "file:///C:/a%20b%23%25.html", false},
+		{"windows UNC", "//?/UNC/server/share/a b#%.html", "windows", "file://server/share/a%20b%23%25.html", false},
+		{"windows device", "//?/Volume{111}/x", "windows", "", true},
+		{"windows relative drive", "//?/C:rel", "windows", "", true},
+		{"windows plain drive", "C:/a b.html", "windows", "file:///C:/a%20b.html", false},
+		{"windows plain UNC", "//server/share/a.html", "windows", "file://server/share/a.html", false},
+		{"linux unchanged", "/tmp/a b#%.html", "linux", "file:///tmp/a%20b%23%25.html", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := fileURLForOS(tt.slash, tt.goos, tt.slash)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("fileURLForOS(%q) = %q, want an error", tt.slash, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("fileURLForOS(%q): %v", tt.slash, err)
+			}
+			if got != tt.want {
+				t.Errorf("fileURLForOS(%q) = %q, want %q", tt.slash, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestValidateOpenMode(t *testing.T) {
 	for _, mode := range []string{OpenAuto, OpenAlways, OpenNever} {
 		if err := ValidateOpenMode(mode); err != nil {

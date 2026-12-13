@@ -42,6 +42,7 @@ type reviewOptions struct {
 	outputPath              string
 	background              string
 	backgroundFile          string
+	outputTemp              bool
 	provider                string
 	model                   string
 	concurrency             int
@@ -51,6 +52,7 @@ type reviewOptions struct {
 	maxTokens               int
 	maxTokensBudget         int
 	effort                  string
+	modelEffort             string
 	noFilter                bool
 	preview                 bool
 	analysis                bool
@@ -124,7 +126,12 @@ func init() {
 }
 
 func executeReviewContext(ctx context.Context, opts reviewOptions) (retErr error) {
-	out, closeOut, err := resolveOutputWriter(opts.outputPath, opts.outputFormat)
+	outputPath, cleanupReport, err := resolveReportOutput(opts.outputPath, opts.outputTemp, opts.outputFormat)
+	if err != nil {
+		return err
+	}
+	defer cleanupReport()
+	out, closeOut, err := resolveOutputWriter(outputPath, opts.outputFormat)
 	if err != nil {
 		return err
 	}
@@ -185,9 +192,10 @@ func executeReviewContext(ctx context.Context, opts reviewOptions) (retErr error
 		}
 	}
 	rt, err := loadLLMRuntime(cc.Template, llm.ResolveOptions{
-		Provider: opts.provider,
-		Model:    opts.model,
-		Context:  ctx,
+		Provider:    opts.provider,
+		Model:       opts.model,
+		ModelEffort: opts.modelEffort,
+		Context:     ctx,
 	})
 	if err != nil {
 		return err

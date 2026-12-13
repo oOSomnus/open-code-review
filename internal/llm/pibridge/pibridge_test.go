@@ -132,7 +132,8 @@ if [ "$FAKE_NODE_BAD" = "1" ]; then echo "not json"; exit 0; fi
 req=$(cat)
 case "$req" in
   *'"op":"providers"'*) printf '%s' '{"version":1,"providers":[{"id":"fake","name":"Fake","apiKey":true,"oauth":false}]}' ;;
-  *'"op":"models"'*) printf '%s' '{"version":1,"models":[{"id":"fake-model","name":"Fake Model"}]}' ;;
+  *'"op":"models"'*) printf '%s' '{"version":1,"models":[{"id":"fake-model","name":"Fake Model","thinkingLevels":["low","medium","high"]}]}' ;;
+  *'"op":"catalog"'*) printf '%s' '{"version":1,"catalog":[{"provider":{"id":"fake","name":"Fake","apiKey":true,"oauth":false},"models":[{"id":"fake-model","name":"Fake Model","thinkingLevels":["low","medium","high"]}],"refreshFailed":true}]}' ;;
   *'"op":"complete"'*) printf '%s' '{"version":1,"completion":{"id":"resp","model":"fake-model","text":"hello","toolCalls":[],"stopReason":"stop","usage":{"input":3,"output":2,"cacheRead":0,"cacheWrite":0,"totalTokens":5},"native":{"role":"assistant","content":[{"type":"text","text":"hello"}]}}}' ;;
   *) printf '%s' '{"version":1,"error":{"code":"invalid_request","message":"unexpected operation"}}' ;;
 esac
@@ -190,6 +191,20 @@ func TestInstallAndCallWithFakeRuntime(t *testing.T) {
 	}
 	if len(models.Models) != 1 || models.Models[0].ID != "fake-model" {
 		t.Fatalf("models = %+v", models.Models)
+	}
+	if got := models.Models[0].ThinkingLevels; len(got) != 3 || got[0] != "low" {
+		t.Fatalf("thinking levels = %v", got)
+	}
+
+	catalog, err := Call(context.Background(), Request{Op: OpCatalog})
+	if err != nil {
+		t.Fatalf("Call catalog: %v", err)
+	}
+	if len(catalog.Catalog) != 1 || catalog.Catalog[0].Provider.ID != "fake" {
+		t.Fatalf("catalog = %+v", catalog.Catalog)
+	}
+	if !catalog.Catalog[0].RefreshFailed || len(catalog.Catalog[0].Models) != 1 {
+		t.Fatalf("catalog entry = %+v", catalog.Catalog[0])
 	}
 
 	completion, err := Call(context.Background(), Request{Op: OpComplete, Provider: "fake", Model: "fake-model"})

@@ -4,7 +4,9 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -356,7 +358,7 @@ func TestProviderTUINonConfigCredentialProviderSkipsAPIKeyStep(t *testing.T) {
 func TestProviderTUINonConfigCredentialProviderDropsPreviousKey(t *testing.T) {
 	original := runLLMTestPath
 	t.Cleanup(func() { runLLMTestPath = original })
-	runLLMTestPath = func(string) error { return nil }
+	runLLMTestPath = func(context.Context, string, llm.ResolveOptions, io.Writer) error { return nil }
 	for _, provider := range []string{"bedrock", "chatgpt"} {
 		for _, typed := range []bool{false, true} {
 			name := provider + "/saved"

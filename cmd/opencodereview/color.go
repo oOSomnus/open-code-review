@@ -36,7 +36,7 @@ var (
 func addColorFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVar(&colorMode, "color", colorModeAuto,
 		"when to emit ANSI color: auto (only on terminal streams), always, or never")
-	cmd.RegisterFlagCompletionFunc("color", completeEnum(colorModeAuto, colorModeAlways, colorModeNever))
+	registerStaticFlagChoices(cmd, "color", colorModeAuto, colorModeAlways, colorModeNever)
 }
 
 // validateColorMode rejects unknown --color values instead of silently treating
